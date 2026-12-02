@@ -40,6 +40,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 ### Bug Fixes
 
 - [#2049](https://github.com/babylonlabs-io/babylon/pull/2049) fix(docker): bump runtime jq pin to 1.8.2-r0
+- [#TBD](https://github.com/babylonlabs-io/babylon/pull/TBD) fix: build with Go 1.26.11 (CVE-2026-97054); move the runtime image from alpine 3.21 (end of life) to 3.24 and upgrade its packages, including busybox (CVE-2026-140044), zlib (CVE-2026-4738) and openssl (CVE-2026-107493, CVE-2026-124709); bump otel to v1.47.0 (CVE-2026-128085, CVE-2026-128086), klauspost/compress to v1.20.2 (CVE-2026-116591), gorilla/websocket to d67f41855da4 (GHSA-w67g-5rqw-f597) and x/crypto to v0.59.0, which moves GO-2026-5932 to the deprecated x/crypto/openpgp module that cosmos-sdk still imports (no fix); not state breaking, nodes can swap binaries one by one
 
 ## v4.7.0
 

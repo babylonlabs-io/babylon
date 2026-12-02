@@ -15,7 +15,7 @@ release-help:
 	@echo ""
 
 # The below is adapted from https://github.com/osmosis-labs/osmosis/blob/main/Makefile
-# Go 1.26.10, pinned by digest — keep in sync with .github/workflows/release.yml.
+# Pinned by digest; keep in sync with .github/workflows/release.yml. go.mod makes Go auto-fetch go1.26.11.
 GORELEASER_IMAGE := ghcr.io/goreleaser/goreleaser-cross:v1.26.10@sha256:4ddb0de02f2eaac64d2b33e16d1d702d800db6a110154f8768f283858fb26c02
 COSMWASM_VERSION := $(shell go list -m github.com/CosmWasm/wasmvm/v2 | sed 's/.* //')
 
