@@ -1,4 +1,4 @@
-FROM golang:1.26.10-alpine@sha256:a2012b4a1d1f9f7e9f44e0d39b805a901e856b1dd80b4e6ee4338db547050308 AS build-env
+FROM golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS build-env
 
 # Customize to your build env
 
@@ -47,10 +47,11 @@ RUN LEDGER_ENABLED=$LEDGER_ENABLED \
     LINK_STATICALLY=true \
     make build
 
-FROM alpine:3.21 AS run
+FROM alpine:3.24 AS run
 # Create a user
 RUN addgroup --gid 1137 -S babylon && adduser --uid 1137 -S babylon -G babylon
-RUN apk add --no-cache bash=5.2.37-r0 curl=8.14.1-r3 jq=1.8.2-r0
+RUN apk upgrade --no-cache && \
+    apk add --no-cache bash=5.3.9-r1 curl=8.23.0-r0 jq=1.8.2-r0
 
 # Label should match your github repo
 ARG VERSION
