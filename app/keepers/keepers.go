@@ -43,6 +43,7 @@ import (
 	wasmkeeper "github.com/CosmWasm/wasmd/x/wasm/keeper"
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 
+	"github.com/babylonlabs-io/babylon/v4/app/blockedmsgs"
 	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
 	bbn "github.com/babylonlabs-io/babylon/v4/types"
 	owasm "github.com/babylonlabs-io/babylon/v4/wasmbinding"
@@ -318,7 +319,11 @@ func (ak *AppKeepers) InitKeepers(
 		appparams.AccGov.String(),
 		ak.AccountKeeper.AddressCodec(),
 	)
-	bApp.SetCircuitBreaker(&ak.CircuitKeeper)
+	// blockedmsgs.CircuitBreaker denies the disabled BTC staking messages on top
+	// of the x/circuit disable list. The disabled messages already have no route
+	// at all, see RegisterModulesWithoutDisabledMsgs, so this is a backstop that
+	// keeps the block in place if a route is ever restored by accident.
+	bApp.SetCircuitBreaker(blockedmsgs.NewCircuitBreaker(&ak.CircuitKeeper))
 
 	ak.MintKeeper = mintkeeper.NewKeeper(
 		appCodec,

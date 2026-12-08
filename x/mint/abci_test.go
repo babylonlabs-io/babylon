@@ -40,32 +40,32 @@ func TestInflationRate(t *testing.T) {
 		{
 			name: "inflation rate is 0.08 for year zero",
 			ctx:  ctx.WithBlockHeight(1).WithBlockTime(*genesisTime),
-			want: math.LegacyMustNewDecFromStr("0.055"),
+			want: math.LegacyMustNewDecFromStr("0.02"),
 		},
 		{
 			name: "inflation rate is 0.08 for year one minus one second",
 			ctx:  ctx.WithBlockTime(yearOneMinusOneSecond),
-			want: math.LegacyMustNewDecFromStr("0.055"),
+			want: math.LegacyMustNewDecFromStr("0.02"),
 		},
 		{
 			name: "inflation rate is 0.072 for year one",
 			ctx:  ctx.WithBlockTime(yearOne),
-			want: math.LegacyMustNewDecFromStr("0.055"),
+			want: math.LegacyMustNewDecFromStr("0.02"),
 		},
 		{
 			name: "inflation rate is 0.0648 for year two",
 			ctx:  ctx.WithBlockTime(yearTwo),
-			want: math.LegacyMustNewDecFromStr("0.055"),
+			want: math.LegacyMustNewDecFromStr("0.02"),
 		},
 		{
 			name: "inflation rate is 0.01647129056757192 for year fifteen",
 			ctx:  ctx.WithBlockTime(yearFifteen),
-			want: math.LegacyMustNewDecFromStr("0.055"),
+			want: math.LegacyMustNewDecFromStr("0.02"),
 		},
 		{
 			name: "inflation rate is 0.015 for year twenty",
 			ctx:  ctx.WithBlockTime(yearTwenty),
-			want: math.LegacyMustNewDecFromStr("0.055"),
+			want: math.LegacyMustNewDecFromStr("0.02"),
 		},
 	}
 

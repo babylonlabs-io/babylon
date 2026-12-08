@@ -43,6 +43,11 @@ func (k Keeper) UpdatePowerDist(ctx context.Context) {
 		}
 	}()
 
+	// finality is sunset, nothing left to track
+	if dc.NumActiveFps == 0 && k.GetParams(ctx).MaxActiveFinalityProviders == 0 {
+		return
+	}
+
 	// reconcile old voting power distribution cache and new events
 	// to construct the new distribution
 	newDc, state := k.ProcessAllPowerDistUpdateEvents(ctx, dc, lastBTCTipHeight, btcTipHeight)

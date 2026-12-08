@@ -2168,6 +2168,66 @@ func TestTwoBtcActivationEvents(t *testing.T) {
 	require.Equal(t, stakingValue1+stakingValue2, int64(fpDist.TotalBondedSat))
 }
 
+func TestUpdatePowerDistReturnsEarlyOnceSunset(t *testing.T) {
+	r := rand.New(rand.NewSource(time.Now().UnixNano()))
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	btclcKeeper := btcstktypes.NewMockBTCLightClientKeeper(ctrl)
+	btccKeeper := btcstktypes.NewMockBtcCheckpointKeeper(ctrl)
+	h := testutil.NewHelper(t, btclcKeeper, btccKeeper, nil)
+	fHooks := h.FinalityHooks.(*ftypes.MockFinalityHooks)
+	fHooks.EXPECT().AfterBtcDelegationActivated(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
+	fHooks.EXPECT().AfterBtcDelegationUnbonded(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
+	fHooks.EXPECT().AfterBbnFpEntersActiveSet(gomock.Any(), gomock.Any()).Times(1)
+	// the block that zeroes the maximum deactivates the FP exactly once
+	fHooks.EXPECT().AfterBbnFpRemovedFromActiveSet(gomock.Any(), gomock.Any()).Times(1)
+
+	covenantSKs, _ := h.GenAndApplyParams(r)
+	fpSK, fpPK, fp := h.CreateFinalityProvider(r)
+	h.CommitPubRandList(r, fpSK, fp, 1, 100, true)
+
+	stakingValue := int64(2 * 10e8)
+	delSK, _, err := datagen.GenRandomBTCKeyPair(r)
+	h.NoError(err)
+	stakingTxHash, msgCreateBTCDel, actualDel, btcHeaderInfo, inclusionProof, _, err := h.CreateDelegationWithBtcBlockHeight(
+		r, delSK, fpPK, stakingValue, 1000, 0, 0, true, false, 10, 10,
+	)
+	h.NoError(err)
+	h.CreateCovenantSigs(r, covenantSKs, msgCreateBTCDel, actualDel, 10)
+	h.AddInclusionProof(stakingTxHash, btcHeaderInfo, inclusionProof, 30)
+
+	h.BTCLightClientKeeper.EXPECT().GetTipInfo(gomock.Any()).Return(&btclctypes.BTCHeaderInfo{Height: 30}).AnyTimes()
+	height := uint64(10)
+	h.SetCtxHeight(height)
+	h.BeginBlocker()
+	require.Equal(t, uint64(stakingValue), h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
+	require.Equal(t, uint32(1), h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height).NumActiveFps)
+
+	// the upgrade handler zeroes the maximum
+	params := h.FinalityKeeper.GetParams(h.Ctx)
+	params.MaxActiveFinalityProviders = 0
+	h.NoError(h.FinalityKeeper.SetParams(h.Ctx, params))
+
+	// H: the previous cache still has an active FP, so the block runs in full
+	height++
+	h.SetCtxHeight(height)
+	h.BeginBlocker()
+	dc := h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height)
+	require.NotNil(t, dc)
+	require.Zero(t, dc.NumActiveFps)
+	require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
+
+	// from H+1 on nothing is written
+	for i := 0; i < 3; i++ {
+		height++
+		h.SetCtxHeight(height)
+		h.BeginBlocker()
+		require.Nil(t, h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height))
+		require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
+	}
+}
+
 func TestGovernanceJailingAfterUnjailInSameBlock(t *testing.T) {
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 	ctrl := gomock.NewController(t)

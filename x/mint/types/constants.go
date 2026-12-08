@@ -18,7 +18,10 @@ const (
 	NanosecondsPerYear = NanosecondsPerSecond * SecondsPerYear                                // 31,556,952,000,000,000
 
 	// InitialInflationRate is the inflation rate that the network starts at.
-	InitialInflationRate = 0.055
+	// With the BTC staking sunset only the 2% that always went to BABY stakers
+	// is minted; the 3.5% that funded BTC stakers, finality providers and
+	// co-stakers is no longer created.
+	InitialInflationRate = 0.02
 	// DisinflationRate is the rate at which the inflation rate decreases each year.
 	DisinflationRate = 0
 	// TargetInflationRate is the inflation rate that the network aims to

@@ -96,10 +96,13 @@ type ValidatorNode struct {
 // NewNode creates a new regular node and necessary files with default wallet
 func NewNode(tm *TestManager, name string, cfg *ChainConfig) *Node {
 	n := NewNodeWithoutBls(tm, name, cfg)
-	// even regular nodes needs bls keys
-	// to avoid errors in signer.LoadOrGenBlsKey
-	_, err := GenBlsKey(n.Home)
-	require.NoError(n.T(), err)
+	// even regular nodes needs bls keys to avoid errors in
+	// signer.LoadOrGenBlsKey; a node bootstrapped from a released image already
+	// got one from `babylond init`
+	if cfg.BootstrapRepository == "" {
+		_, err := GenBlsKey(n.Home)
+		require.NoError(n.T(), err)
+	}
 	return n
 }
 
@@ -139,7 +142,14 @@ func NewValidatorNode(tm *TestManager, name string, cfg *ChainConfig) *Validator
 	n := NewNodeWithoutBls(tm, name, cfg)
 
 	valW := n.CreateWallet(name)
-	consKey, err := CreateConsensusBlsKey(valW.Mnemonic, n.Home)
+	var consKey *appsigner.ConsensusKey
+	var err error
+	if cfg.BootstrapRepository != "" {
+		// keep the keys `babylond init` created in the bootstrap container
+		consKey, err = LoadConsensusKey(n.Home)
+	} else {
+		consKey, err = CreateConsensusBlsKey(valW.Mnemonic, n.Home)
+	}
 	require.NoError(n.T(), err)
 
 	return &ValidatorNode{

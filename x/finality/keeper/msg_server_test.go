@@ -499,6 +499,48 @@ func TestDoNotPanicOnNilProof(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestUpdateParamsFinalitySunsetGuard(t *testing.T) {
+	fKeeper, ms, ctx := setupMsgServer(t)
+	authority := appparams.AccGov.String()
+
+	// before the sunset every change passes
+	live := types.DefaultParams()
+	live.FinalityActivationHeight = 100
+	require.NoError(t, fKeeper.SetParams(ctx, live))
+
+	p := live
+	p.MaxActiveFinalityProviders++
+	p.FinalityActivationHeight = 50
+	_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.NoError(t, err)
+
+	// sunset: no finality provider can be active
+	sunset := live
+	sunset.MaxActiveFinalityProviders = 0
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: sunset})
+	require.NoError(t, err)
+
+	// raising the maximum is rejected
+	p = sunset
+	p.MaxActiveFinalityProviders = 1
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.ErrorIs(t, err, types.ErrFinalitySunset)
+
+	// lowering the activation height is rejected
+	p = sunset
+	p.FinalityActivationHeight--
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.ErrorIs(t, err, types.ErrFinalitySunset)
+
+	// unrelated changes, and raising the activation height, still pass
+	p = sunset
+	p.SignedBlocksWindow++
+	p.FinalityActivationHeight++
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.NoError(t, err)
+	require.Equal(t, p, fKeeper.GetParams(ctx))
+}
+
 func TestVerifyActivationHeight(t *testing.T) {
 	r := rand.New(rand.NewSource(time.Now().Unix()))
 	fKeeper, ctx := keepertest.FinalityKeeper(t, nil, nil, nil, nil)

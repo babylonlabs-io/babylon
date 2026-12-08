@@ -17,6 +17,7 @@ import (
 	v46 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_6"
 	v47 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_7"
 	v48 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_8"
+	v49 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_9"
 )
 
 var WhitelistedChannelsID = map[string]struct{}{
@@ -32,6 +33,7 @@ var WhitelistedChannelsID = map[string]struct{}{
 // init is used to include v2.2 upgrade for mainnet data
 func init() {
 	Upgrades = []upgrades.Upgrade{
+		v49.Upgrade,
 		v48.Upgrade,
 		v47.Upgrade,
 		v46.Upgrade,
