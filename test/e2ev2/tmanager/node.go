@@ -50,6 +50,7 @@ import (
 	blc "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
 	checkpointingtypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
 	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
 )
 
 const (
@@ -590,7 +591,14 @@ func (n *Node) RunNodeResource() *dockertest.Resource {
 
 func (n *Node) WaitFinalityIsActivated() (activatedHeight uint64) {
 	require.Eventually(n.T(), func() bool {
-		activatedHeight = n.QueryActivatedHeight()
+		// the query errors until BTC staking is activated, so it cannot be
+		// asserted inside the poll
+		n.FinalityQuery(func(qc ftypes.QueryClient) {
+			resp, err := qc.ActivatedHeight(context.Background(), &ftypes.QueryActivatedHeightRequest{})
+			if err == nil {
+				activatedHeight = resp.Height
+			}
+		})
 		return activatedHeight > 0
 	}, time.Minute*4, 10*time.Second)
 	n.T().Logf("the activated height is %d", activatedHeight)

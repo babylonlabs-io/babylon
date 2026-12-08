@@ -38,8 +38,9 @@ import (
 //   - BABY staking, epochs and block production continue
 //   - inflation drops from 5.5% to 2%, the share that always went to BABY stakers
 func TestBTCStakingSunsetUpgrade(t *testing.T) {
-	t.Parallel()
-
+	// not parallel: two voting FPs and three delegations make this the heaviest
+	// chain in the package, and the full node it queries falls behind when it
+	// shares the runner with every other e2e chain
 	tm := tmanager.NewTmWithUpgrade(t, 0, "v4.8.0-testnet")
 	chainVal := tm.ChainValidator()
 	n := tm.Chains[tmanager.CHAIN_ID_BABYLON].Nodes[0]
