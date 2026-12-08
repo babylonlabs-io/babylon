@@ -205,16 +205,19 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 		Commission:  bstypes.NewCommissionRates(*newFp.Commission, newFp.CommissionInfo.MaxRate, newFp.CommissionInfo.MaxChangeRate),
 		Description: newFp.Description,
 	})
+	require.Contains(t, rawLog, "no message handler found", "MsgCreateFinalityProvider must have no route")
 	t.Logf("MsgCreateFinalityProvider rejected with code %d: %s", code, rawLog)
 
 	stakerSK, _, err := datagen.GenRandomBTCKeyPair(n.Tm.R)
 	require.NoError(t, err)
 	delMsg, _ := n.BuildSingleSigDelegationMsg(late, stakerSK, fp1.PublicKey.MustToBTCPK(), int64(2*10e8), 1000)
 	code, rawLog = submitExpectingFailure(t, late, delMsg)
+	require.Contains(t, rawLog, "no message handler found", "MsgCreateBTCDelegation must have no route")
 	t.Logf("MsgCreateBTCDelegation rejected with code %d: %s", code, rawLog)
 
 	code, rawLog = submitVoteAt(fp2, tip)
 	require.NotZero(t, code)
+	require.Contains(t, rawLog, "Block is not found", "votes must fail because nothing is indexed after the upgrade")
 	t.Logf("MsgAddFinalitySig for %d rejected with code %d: %s", tip, code, rawLog)
 
 	// 6. BABY staking and epochs continue, nobody got jailed, history intact

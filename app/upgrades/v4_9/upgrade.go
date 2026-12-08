@@ -50,7 +50,10 @@ func CreateUpgradeHandler(mm *module.Manager, configurator module.Configurator, 
 
 // SunsetBTCStaking only sets parameters: no fee portion goes to BTC stakers,
 // finality providers or co-stakers anymore, and no finality provider can be
-// active, which IsFinalityActive treats as finality being off.
+// active, which IsFinalityActive treats as finality being off. Rewarding ran
+// for the last time in the EndBlocker of the previous block, with its usual
+// lag of finality_sig_timeout blocks, so the few heights right before the
+// upgrade are never rewarded.
 func SunsetBTCStaking(ctx context.Context, k *keepers.AppKeepers) error {
 	ictvParams := k.IncentiveKeeper.GetParams(ctx)
 	ictvParams.BtcStakingPortion = math.LegacyZeroDec()
