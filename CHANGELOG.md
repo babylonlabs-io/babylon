@@ -41,6 +41,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 - [#2049](https://github.com/babylonlabs-io/babylon/pull/2049) fix(docker): bump runtime jq pin to 1.8.2-r0
 
+## v4.8.0
+
+### State breaking
+
+- [GHSA-wxpv-8vjm-hm7v](https://github.com/babylonlabs-io/babylon/security/advisories/GHSA-wxpv-8vjm-hm7v) fix: apply the CosmWasm, CometBFT, and Cosmos SDK security patches with the coordinated `v4.8` upgrade
+
 ## v4.7.0
 
 ### State breaking
