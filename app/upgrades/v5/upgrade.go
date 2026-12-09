@@ -1,4 +1,4 @@
-// Package v4_9 sunsets BTC staking on Babylon Genesis in a single software
+// Package v5 sunsets BTC staking on Babylon Genesis in a single software
 // upgrade: it removes every fee portion that flows to BTC stakers, finality
 // providers, co-stakers and the validators' direct slice of co-staking
 // rewards, and turns finality off by allowing no active finality provider.
@@ -9,7 +9,7 @@
 // applies on the first block after the upgrade, and it removes the messages
 // that would create new BTC stake or finality providers from the message
 // router, see app/blockedmsgs.
-package v4_9
+package v5
 
 import (
 	"context"
@@ -23,7 +23,7 @@ import (
 	"github.com/babylonlabs-io/babylon/v4/app/upgrades"
 )
 
-const UpgradeName = "v4.9"
+const UpgradeName = "v5"
 
 var Upgrade = upgrades.Upgrade{
 	UpgradeName:          UpgradeName,

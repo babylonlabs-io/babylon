@@ -39,7 +39,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### State Machine Breaking
 
-- [#2055](https://github.com/babylonlabs-io/babylon/pull/2055) feat(upgrade): v4.9 sunsets BTC staking on Babylon Genesis
+- [#2055](https://github.com/babylonlabs-io/babylon/pull/2055) feat(upgrade): v5 sunsets BTC staking on Babylon Genesis
 
 ### Improvements
 

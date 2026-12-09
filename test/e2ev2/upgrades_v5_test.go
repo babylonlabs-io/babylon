@@ -16,7 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	v49 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_9"
+	v5 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v5"
 	"github.com/babylonlabs-io/babylon/v4/crypto/eots"
 	"github.com/babylonlabs-io/babylon/v4/test/e2ev2/tmanager"
 	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
@@ -29,7 +29,7 @@ import (
 )
 
 // TestBTCStakingSunsetUpgrade runs the whole BTC staking sunset as one software
-// upgrade (v4.9) on a chain that starts on the released v4.8.0 binary with live
+// upgrade (v5) on a chain that starts on the released v4.8.0 binary with live
 // BTC staking, and observes what the upgrade leaves behind:
 //
 //   - the handler only sets parameters: incentive and costaking fee portions
@@ -143,14 +143,14 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	// last blocks before it are finalized but, with the reward lag, never paid.
 	// =====================================================================
 	upgradeHeight := latestHeight(t, n) + 25
-	govMsg, preUpgrade := createGovPropAndPreUpgradeFunc(t, chainVal.Wallet.WalletSender, v49.UpgradeName, int64(upgradeHeight))
+	govMsg, preUpgrade := createGovPropAndPreUpgradeFunc(t, chainVal.Wallet.WalletSender, v5.UpgradeName, int64(upgradeHeight))
 	voting := keepVotingUntil(fps, upgradeHeight-1)
 	tm.Upgrade(govMsg, preUpgrade)
 	<-voting
 	// signing bumps the local sequence even when the halted node dropped the tx
 	n.UpdateWalletAccSeqNumber(keyNames...)
 
-	appliedAt := uint64(n.QueryAppliedPlan(v49.UpgradeName))
+	appliedAt := uint64(n.QueryAppliedPlan(v5.UpgradeName))
 	require.Equal(t, upgradeHeight, appliedAt)
 
 	// =====================================================================
