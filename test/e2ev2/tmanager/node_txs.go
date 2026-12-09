@@ -8,6 +8,7 @@ import (
 
 	"cosmossdk.io/math"
 	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
+	"github.com/babylonlabs-io/babylon/v4/btcstaking"
 	txformat "github.com/babylonlabs-io/babylon/v4/btctxformatter"
 	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
 	tkeeper "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
@@ -15,8 +16,10 @@ import (
 	btccheckpointtypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
 	checkpointingtypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
 	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/chaincfg"
+	"github.com/btcsuite/btcd/txscript"
 	"github.com/btcsuite/btcd/wire"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/bech32"
@@ -459,7 +462,9 @@ func (n *Node) BuildSingleSigDelegationMsg(
 	}, stakingInfo
 }
 
-func (n *Node) CreateBtcDelegation(wallet *WalletSender, fpPK *btcec.PublicKey) *bstypes.BTCDelegationResponse {
+// CreateBtcDelegation registers and activates a single-sig BTC delegation,
+// returning the staker key that can later spend it
+func (n *Node) CreateBtcDelegation(wallet *WalletSender, fpPK *btcec.PublicKey) (*bstypes.BTCDelegationResponse, *btcec.PrivateKey) {
 	wallet.VerifySentTx = true
 
 	// single-sig delegation from n to fp
@@ -477,7 +482,13 @@ func (n *Node) CreateBtcDelegation(wallet *WalletSender, fpPK *btcec.PublicKey) 
 	n.CreateBTCDelegation(wallet.KeyName, msg)
 	n.WaitForNextBlock()
 
-	pendingDelResp := n.QueryBTCDelegation(stakingInfoBuilt.StakingTx.TxHash().String())
+	return n.ActivateBtcDelegation(wallet, stakingInfoBuilt.StakingTx.TxHash().String()), stakerSK
+}
+
+// ActivateBtcDelegation takes a pending delegation to active: the covenant
+// quorum signs it and its staking transaction is included and confirmed on BTC
+func (n *Node) ActivateBtcDelegation(wallet *WalletSender, stakingTxHash string) *bstypes.BTCDelegationResponse {
+	pendingDelResp := n.QueryBTCDelegation(stakingTxHash)
 	require.NotNil(n.T(), pendingDelResp)
 	require.Equal(n.T(), "PENDING", pendingDelResp.StatusDesc)
 
@@ -491,7 +502,6 @@ func (n *Node) CreateBtcDelegation(wallet *WalletSender, fpPK *btcec.PublicKey) 
 	require.NoError(n.T(), err)
 
 	slashingTx := pendingDel.SlashingTx
-	stakingTxHash := stakingMsgTx.TxHash().String()
 	bsParams := n.QueryBtcStakingParams()
 
 	fpBTCPKs, err := bbn.NewBTCPKsFromBIP340PKs(pendingDel.FpBtcPkList)
@@ -590,6 +600,68 @@ func (n *Node) CreateBtcDelegation(wallet *WalletSender, fpPK *btcec.PublicKey) 
 	activeBtcDelResp := n.QueryBTCDelegation(stakingTxHash)
 	require.Equal(n.T(), "ACTIVE", activeBtcDelResp.StatusDesc)
 	return activeBtcDelResp
+}
+
+// UndelegateBtc spends the staking output through the registered unbonding
+// transaction, includes it in a BTC block and reports it with MsgBTCUndelegate
+func (n *Node) UndelegateBtc(wallet *WalletSender, stakerSK *btcec.PrivateKey, stakingTxHash string) {
+	wallet.VerifySentTx = true
+	bsParams := n.QueryBtcStakingParams()
+	btcDel, err := tkeeper.ParseRespBTCDelToBTCDel(n.QueryBTCDelegation(stakingTxHash))
+	require.NoError(n.T(), err)
+	stakingInfo, err := btcDel.GetStakingInfo(bsParams, &chaincfg.SimNetParams)
+	require.NoError(n.T(), err)
+	unbondingPath, err := stakingInfo.UnbondingPathSpendInfo()
+	require.NoError(n.T(), err)
+	stakingTx := btcDel.MustGetStakingTx()
+	stakingOutput := stakingTx.TxOut[btcDel.StakingOutputIdx]
+	unbondingTx := btcDel.MustGetUnbondingTx()
+
+	// exactly a quorum of covenant signatures: the script counts them
+	covSKs, _, _ := bstypes.DefaultCovenantCommittee()
+	covSigs := datagen.GenerateSignatures(n.T(), covSKs, unbondingTx, stakingOutput, unbondingPath.RevealedLeaf)
+	for i := int(bsParams.CovenantQuorum); i < len(covSigs); i++ {
+		covSigs[i] = nil
+	}
+	stakerSig, err := btcstaking.SignTxWithOneScriptSpendInputFromTapLeaf(unbondingTx, stakingOutput, stakerSK, unbondingPath.RevealedLeaf)
+	require.NoError(n.T(), err)
+	unbondingTx.TxIn[0].Witness, err = unbondingPath.CreateUnbondingPathWitness(covSigs, stakerSig)
+	require.NoError(n.T(), err)
+	// the witness must spend the staking output on Bitcoin
+	prevOuts := txscript.NewCannedPrevOutputFetcher(stakingOutput.PkScript, stakingOutput.Value)
+	vm, err := txscript.NewEngine(stakingOutput.PkScript, unbondingTx, 0, txscript.StandardVerifyFlags, nil, txscript.NewTxSigHashes(unbondingTx, prevOuts), stakingOutput.Value, prevOuts)
+	require.NoError(n.T(), err)
+	require.NoError(n.T(), vm.Execute(), "unbonding witness must satisfy the staking script")
+	unbondingTxBz, err := bbn.SerializeBTCTx(unbondingTx)
+	require.NoError(n.T(), err)
+
+	tipResp, err := n.QueryTip()
+	require.NoError(n.T(), err)
+	tip, err := tkeeper.ParseBTCHeaderInfoResponseToInfo(tipResp)
+	require.NoError(n.T(), err)
+	blockWithUnbondingTx := datagen.CreateBlockWithTransaction(n.Tm.R, tip.Header.ToBlockHeader(), unbondingTx)
+	n.InsertHeader(&blockWithUnbondingTx.HeaderBytes)
+
+	stakingTxBz, err := bbn.SerializeBTCTx(stakingTx)
+	require.NoError(n.T(), err)
+	_, tx := wallet.SubmitMsgs(&bstypes.MsgBTCUndelegate{
+		Signer:                        wallet.Address.String(),
+		StakingTxHash:                 stakingTxHash,
+		StakeSpendingTx:               unbondingTxBz,
+		StakeSpendingTxInclusionProof: bstypes.NewInclusionProofFromSpvProof(blockWithUnbondingTx.SpvProof),
+		FundingTransactions:           [][]byte{stakingTxBz},
+	})
+	require.NotNil(n.T(), tx, "BTCUndelegate transaction should not be nil")
+	require.Equal(n.T(), "UNBONDED", n.QueryBTCDelegation(stakingTxHash).StatusDesc)
+}
+
+// WithdrawReward withdraws the wallet's rewards as the given stakeholder type
+// and returns the fee the transaction paid
+func (n *Node) WithdrawReward(wallet *WalletSender, holderType ictvtypes.StakeholderType) sdk.Coins {
+	wallet.VerifySentTx = true
+	_, tx := wallet.SubmitMsgs(&ictvtypes.MsgWithdrawReward{Type: holderType.String(), Address: wallet.Address.String()})
+	require.NotNil(n.T(), tx, "WithdrawReward transaction should not be nil")
+	return tx.AuthInfo.Fee.Amount
 }
 
 // LoadWasmBytecode reads a wasm file from the given relative path.

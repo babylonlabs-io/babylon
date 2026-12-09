@@ -9,9 +9,22 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/babylonlabs-io/babylon/v4/test/e2ev2/tmanager"
+	ckpttypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
 	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
 	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
 )
+
+// queryLastFinalizedEpoch returns the epoch of the last checkpoint finalized on
+// Bitcoin
+func queryLastFinalizedEpoch(t *testing.T, n *tmanager.Node) uint64 {
+	var epoch uint64
+	n.CheckpointingQuery(func(qc ckpttypes.QueryClient) {
+		resp, err := qc.LastCheckpointWithStatus(context.Background(), &ckpttypes.QueryLastCheckpointWithStatusRequest{Status: ckpttypes.Finalized})
+		require.NoError(t, err)
+		epoch = resp.RawCheckpoint.EpochNum
+	})
+	return epoch
+}
 
 func voteAllUntilCurrent(fps []*tmanager.FinalityProvider) {
 	for _, fp := range fps {

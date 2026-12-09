@@ -31,12 +31,16 @@ import (
 //     are zero, max_active_finality_providers is zero
 //   - the finality EndBlocker never runs again: the last block finalized before
 //     the upgrade stays the last one, the blocks rewarding had not reached keep
-//     their gauges, FP rewards freeze, and no cache is written after H
+//     their gauges, FP rewards freeze, and no cache is written from H on
 //   - MsgCreateBTCDelegation and MsgCreateFinalityProvider have no route in the
 //     new binary and are rejected at CheckTx, finality votes are rejected
 //     because blocks are no longer indexed
 //   - BABY staking, epochs and block production continue
 //   - inflation drops from 5.5% to 2%, the share that always went to BABY stakers
+//   - the routes that stay keep working: covenant signatures and an inclusion
+//     proof activate a delegation pending at H, an active delegation unbonds on
+//     Bitcoin and reports it, BTC staking, co-staking and FP rewards earned
+//     before the upgrade are withdrawn, and BTC checkpointing goes on
 func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	// not parallel: two voting FPs and three delegations make this the heaviest
 	// chain in the package, and the full node it queries falls behind when it
@@ -56,8 +60,9 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	del1 := n.CreateWallet("del1")
 	del2 := n.CreateWallet("del2")
 	del3 := n.CreateWallet("del3")
+	del4 := n.CreateWallet("del4") // its delegation is still pending at H
 	late := n.CreateWallet("late") // tries to join after the sunset
-	wallets := []*tmanager.WalletSender{wFp1, wFp2, del1, del2, del3, late}
+	wallets := []*tmanager.WalletSender{wFp1, wFp2, del1, del2, del3, del4, late}
 
 	initAmt := sdk.NewCoin(appparams.DefaultBondDenom, sdkmath.NewInt(100_000000))
 	keyNames := make([]string, 0, len(wallets))
@@ -76,13 +81,29 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	fp1.CommitPubRand()
 	fp2 := n.NewFpWithWallet(wFp2)
 	fp2.CommitPubRand()
-	n.CreateBtcDelegation(del1, fp1.PublicKey.MustToBTCPK())
-	n.CreateBtcDelegation(del2, fp1.PublicKey.MustToBTCPK())
+	fp1PK := fp1.PublicKey.MustToBTCPK()
+	del1Resp, del1SK := n.CreateBtcDelegation(del1, fp1PK) // unbonds after the upgrade
+	n.CreateBtcDelegation(del2, fp1PK)
 	n.CreateBtcDelegation(del3, fp2.PublicKey.MustToBTCPK())
+	del1StakingTx, _, err := bbn.NewBTCTxFromHex(del1Resp.StakingTxHex)
+	require.NoError(t, err)
+	del1Hash := del1StakingTx.TxHash().String()
+	// registered without a covenant signature, so it is still pending at H
+	pendingSK, _, err := datagen.GenRandomBTCKeyPair(n.Tm.R)
+	require.NoError(t, err)
+	pendingMsg, pendingInfo := n.BuildSingleSigDelegationMsg(del4, pendingSK, fp1PK, int64(2*10e8), 1000)
+	n.CreateBTCDelegation(del4.KeyName, pendingMsg)
+	pendingHash := pendingInfo.StakingTx.TxHash().String()
 
 	n.WaitUntilCurrentEpochIsSealedAndFinalized(1)
+	// the epochs sealed while those were finalized stay unsubmitted until step 8
+	lastFinalizedEpoch := queryLastFinalizedEpoch(t, n)
 	activatedHeight := n.WaitFinalityIsActivated()
 	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_ACTIVE), 3)
+	require.Equal(t, "PENDING", n.QueryBTCDelegation(pendingHash).StatusDesc)
+	// del2 also stakes BABY, so it earns co-staking rewards until the sunset
+	n.WrappedDelegate(del2.KeyName, chainVal.Wallet.ValidatorAddress, sdkmath.NewInt(10_000000))
+	n.WaitForEpochEnd()
 
 	fps := []*tmanager.FinalityProvider{fp1, fp2}
 	fpAddrs := []string{fp1.Addr(), fp2.Addr()}
@@ -100,6 +121,8 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	for _, addr := range fpAddrs {
 		require.True(t, rewardsBefore[addr].IsAllPositive(), "fp %s has no rewards before upgrade", addr)
 	}
+	costkRewardsBefore := n.QueryIctvRewardGauges([]string{del2.Address.String()}, ictvtypes.COSTAKER)[del2.Address.String()]
+	require.True(t, costkRewardsBefore.IsAllPositive(), "del2 has no co-staking rewards before upgrade")
 	ictvBefore := queryIncentiveParams(t, n)
 	costkBefore := n.QueryCostkParams()
 	require.True(t, ictvBefore.BtcStakingPortion.IsPositive())
@@ -159,8 +182,9 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	require.GreaterOrEqual(t, lastFinalized, finalizedBefore)
 	require.LessOrEqual(t, lastFinalized, appliedAt-2, "H-1 never finalizes: its votes arrive in block H, when the EndBlocker no longer runs")
 	require.Empty(t, queryActiveFpsAtHeight(t, n, tip))
-	require.NoError(t, queryVotingPowerDist(n, appliedAt), "the upgrade block still writes the cache that deactivates every FP")
-	require.Error(t, queryVotingPowerDist(n, tip), "no cache may be written after the upgrade block")
+	require.NoError(t, queryVotingPowerDist(n, appliedAt-1), "the old binary wrote the last cache at H-1")
+	require.Error(t, queryVotingPowerDist(n, appliedAt), "the upgrade block writes no cache")
+	require.Error(t, queryVotingPowerDist(n, tip), "no cache may be written after the upgrade")
 	t.Logf("upgrade applied at %d: last indexed %d, last finalized %d, tip %d", appliedAt, lastIndexed, lastFinalized, tip)
 
 	// 3. the handler pays nothing: rewarding ran for the last time at H-1 with
@@ -230,6 +254,57 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	for _, fp := range fps {
 		require.False(t, n.QueryFinalityProvider(fp.PublicKey.MarshalHex()).Jailed)
 	}
+	require.Equal(t, lastIndexed, queryLastBlockHeight(t, n, ftypes.QueriedBlockStatus_ANY))
+	require.Equal(t, lastFinalized, queryLastBlockHeight(t, n, ftypes.QueriedBlockStatus_FINALIZED))
+
+	// 7. the routes that stay let pending stake complete and existing stake
+	//    leave: the covenant quorum and the inclusion proof activate the
+	//    delegation pending at H, an active delegation unbonds on Bitcoin and
+	//    reports it, and the BTC staking, co-staking and FP rewards earned
+	//    before the upgrade are withdrawn
+	require.Equal(t, "PENDING", n.QueryBTCDelegation(pendingHash).StatusDesc)
+	n.ActivateBtcDelegation(del4, pendingHash)
+	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_ACTIVE), 4)
+	n.UndelegateBtc(del1, del1SK, del1Hash)
+	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_ACTIVE), 3)
+	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_UNBONDED), 1)
+
+	denom := appparams.DefaultBondDenom
+	for _, c := range []struct {
+		wallet *tmanager.WalletSender
+		holder ictvtypes.StakeholderType
+		// a BTC staker's withdrawal also pays its co-staking rewards
+		paid []ictvtypes.StakeholderType
+	}{
+		{del1, ictvtypes.BTC_STAKER, []ictvtypes.StakeholderType{ictvtypes.BTC_STAKER}},
+		{del2, ictvtypes.BTC_STAKER, []ictvtypes.StakeholderType{ictvtypes.BTC_STAKER, ictvtypes.COSTAKER}},
+		{wFp1, ictvtypes.FINALITY_PROVIDER, []ictvtypes.StakeholderType{ictvtypes.FINALITY_PROVIDER}},
+	} {
+		addr := c.wallet.Address.String()
+		expected := sdk.NewCoins()
+		for _, holder := range c.paid {
+			rewards := n.QueryIctvRewardGauges([]string{addr}, holder)[addr]
+			require.True(t, rewards.IsAllPositive(), "%s %s has nothing to withdraw", holder, addr)
+			expected = expected.Add(rewards...)
+		}
+		before := n.QueryAllBalances(addr).AmountOf(denom)
+		fee := n.WithdrawReward(c.wallet, c.holder)
+		after := n.QueryAllBalances(addr).AmountOf(denom)
+		require.Equal(t, before.Add(expected.AmountOf(denom)).Sub(fee.AmountOf(denom)), after, "%s %s should receive %v minus the fee", c.holder, addr, expected)
+		t.Logf("%s %s withdrew %v", c.holder, addr, expected)
+	}
+
+	// 8. BTC checkpointing continues: every epoch sealed since the last one
+	//    finalized before the upgrade, the upgrade epoch included, is submitted
+	//    to Bitcoin in order and finalized
+	epochNow := n.QueryCurrentEpoch().CurrentEpoch
+	n.WaitUntilCurrentEpochIsSealedAndFinalized(lastFinalizedEpoch + 1)
+	require.GreaterOrEqual(t, queryLastFinalizedEpoch(t, n), epochNow)
+	t.Logf("checkpoints finalized up to epoch %d, current epoch %d", queryLastFinalizedEpoch(t, n), epochNow)
+
+	// and the finality module wrote nothing through all of it
+	tip = latestHeight(t, n)
+	require.Error(t, queryVotingPowerDist(n, tip))
 	require.Equal(t, lastIndexed, queryLastBlockHeight(t, n, ftypes.QueriedBlockStatus_ANY))
 	require.Equal(t, lastFinalized, queryLastBlockHeight(t, n, ftypes.QueriedBlockStatus_FINALIZED))
 }
