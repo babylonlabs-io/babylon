@@ -43,8 +43,8 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 		if req.Params.MaxActiveFinalityProviders != 0 {
 			return nil, types.ErrFinalitySunset.Wrap("max_active_finality_providers cannot be raised from zero")
 		}
-		if req.Params.FinalityActivationHeight < cur.FinalityActivationHeight {
-			return nil, types.ErrFinalitySunset.Wrapf("finality_activation_height cannot be lowered from %d", cur.FinalityActivationHeight)
+		if req.Params.FinalityActivationHeight != cur.FinalityActivationHeight {
+			return nil, types.ErrFinalitySunset.Wrapf("finality_activation_height cannot change from %d", cur.FinalityActivationHeight)
 		}
 	}
 	if err := ms.SetParams(ctx, req.Params); err != nil {

@@ -5,6 +5,9 @@ import (
 	"math/rand"
 	"testing"
 
+	sdkmath "cosmossdk.io/math"
+
+	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
 	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
 	testkeeper "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
 	"github.com/babylonlabs-io/babylon/v4/x/incentive/keeper"
@@ -25,6 +28,31 @@ func TestMsgServer(t *testing.T) {
 	ms, ctx := setupMsgServer(t)
 	require.NotNil(t, ms)
 	require.NotNil(t, ctx)
+}
+
+func TestUpdateParamsBTCStakingSunsetGuard(t *testing.T) {
+	k, ctx := testkeeper.IncentiveKeeper(t, nil, nil, nil, nil)
+	ms := keeper.NewMsgServerImpl(*k)
+	update := func(p types.Params) error {
+		_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: appparams.AccGov.String(), Params: p})
+		return err
+	}
+
+	// one portion at zero can be raised again, both at zero is permanent
+	p := types.DefaultParams()
+	p.BtcStakingPortion = sdkmath.LegacyZeroDec()
+	require.NoError(t, update(p))
+	require.NoError(t, update(types.DefaultParams()))
+	sunset := types.Params{BtcStakingPortion: sdkmath.LegacyZeroDec(), FpPortion: sdkmath.LegacyZeroDec()}
+	require.NoError(t, update(sunset))
+	p = sunset
+	p.BtcStakingPortion = types.DefaultParams().BtcStakingPortion
+	require.ErrorIs(t, update(p), types.ErrBTCStakingSunset)
+	p = sunset
+	p.FpPortion = types.DefaultParams().FpPortion
+	require.ErrorIs(t, update(p), types.ErrBTCStakingSunset)
+	cur := k.GetParams(ctx)
+	require.True(t, cur.BtcStakingPortion.IsZero() && cur.FpPortion.IsZero())
 }
 
 func FuzzWithdrawRewardBtcStakerCostaker(f *testing.F) {
