@@ -61,6 +61,9 @@ func (ms msgServer) ResumeFinalityProposal(goCtx context.Context, req *types.Msg
 	}
 
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	if ms.GetParams(ctx).MaxActiveFinalityProviders == 0 {
+		return nil, types.ErrFinalitySunset.Wrap("finality cannot be resumed")
+	}
 	if err := ms.HandleResumeFinalityProposal(ctx, req.FpPksHex, req.HaltingHeight); err != nil {
 		return nil, govtypes.ErrInvalidProposalMsg.Wrapf("failed to handle resume finality proposal: %v", err)
 	}

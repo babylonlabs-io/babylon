@@ -541,6 +541,23 @@ func TestUpdateParamsFinalitySunsetGuard(t *testing.T) {
 	require.Equal(t, p, fKeeper.GetParams(ctx))
 }
 
+func TestResumeFinalityProposalSunsetGuard(t *testing.T) {
+	r := rand.New(rand.NewSource(time.Now().Unix()))
+	fKeeper, ms, ctx := setupMsgServer(t)
+	sunset := types.DefaultParams()
+	sunset.MaxActiveFinalityProviders = 0
+	require.NoError(t, fKeeper.SetParams(ctx, sunset))
+
+	_, fpPK, err := datagen.GenRandomBTCKeyPair(r)
+	require.NoError(t, err)
+	_, err = ms.ResumeFinalityProposal(ctx, &types.MsgResumeFinalityProposal{
+		Authority:     appparams.AccGov.String(),
+		FpPksHex:      []string{bbn.NewBIP340PubKeyFromBTCPK(fpPK).MarshalHex()},
+		HaltingHeight: 1,
+	})
+	require.ErrorIs(t, err, types.ErrFinalitySunset)
+}
+
 func TestVerifyActivationHeight(t *testing.T) {
 	r := rand.New(rand.NewSource(time.Now().Unix()))
 	fKeeper, ctx := keepertest.FinalityKeeper(t, nil, nil, nil, nil)

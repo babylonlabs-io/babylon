@@ -1,7 +1,8 @@
 // Package v4_9 sunsets BTC staking on Babylon Genesis in a single software
 // upgrade: it removes every fee portion that flows to BTC stakers, finality
-// providers and co-stakers, and turns finality off by allowing no active
-// finality provider. Blocks finalized but not yet rewarded stay unpaid.
+// providers, co-stakers and the validators' direct slice of co-staking
+// rewards, and turns finality off by allowing no active finality provider.
+// Blocks finalized but not yet rewarded stay unpaid.
 //
 // The binary carries the rest: it lowers x/mint's InitialInflationRate from
 // 5.5% to the 2% that always went to BABY stakers, which the mint BeginBlocker
@@ -49,8 +50,9 @@ func CreateUpgradeHandler(mm *module.Manager, configurator module.Configurator, 
 }
 
 // SunsetBTCStaking only sets parameters: no fee portion goes to BTC stakers,
-// finality providers or co-stakers anymore, and no finality provider can be
-// active, which IsFinalityActive treats as finality being off. Rewarding ran
+// finality providers, co-stakers or the validators' direct co-staking slice
+// anymore, and no finality provider can be active, which IsFinalityActive
+// treats as finality being off. Rewarding ran
 // for the last time in the EndBlocker of the previous block, with its usual
 // lag of finality_sig_timeout blocks, so the few heights right before the
 // upgrade are never rewarded.
