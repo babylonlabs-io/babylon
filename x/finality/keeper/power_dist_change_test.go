@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"context"
 	"math/rand"
 	"testing"
 	"time"
@@ -2177,27 +2178,36 @@ func TestUpdatePowerDistReturnsEarlyOnceSunset(t *testing.T) {
 	btccKeeper := btcstktypes.NewMockBtcCheckpointKeeper(ctrl)
 	h := testutil.NewHelper(t, btclcKeeper, btccKeeper, nil)
 	fHooks := h.FinalityHooks.(*ftypes.MockFinalityHooks)
-	fHooks.EXPECT().AfterBtcDelegationActivated(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
-	fHooks.EXPECT().AfterBtcDelegationUnbonded(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
+	// the first delegation activates before the sunset; the second one lands at
+	// H, where nothing is processed anymore
+	fHooks.EXPECT().AfterBtcDelegationActivated(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(1)
+	fHooks.EXPECT().AfterBtcDelegationUnbonded(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 	fHooks.EXPECT().AfterBbnFpEntersActiveSet(gomock.Any(), gomock.Any()).Times(1)
-	// the block that zeroes the maximum deactivates the FP exactly once
-	fHooks.EXPECT().AfterBbnFpRemovedFromActiveSet(gomock.Any(), gomock.Any()).Times(1)
+	fHooks.EXPECT().AfterBbnFpRemovedFromActiveSet(gomock.Any(), gomock.Any()).Times(0)
 
 	covenantSKs, _ := h.GenAndApplyParams(r)
 	fpSK, fpPK, fp := h.CreateFinalityProvider(r)
 	h.CommitPubRandList(r, fpSK, fp, 1, 100, true)
 
 	stakingValue := int64(2 * 10e8)
-	delSK, _, err := datagen.GenRandomBTCKeyPair(r)
-	h.NoError(err)
-	stakingTxHash, msgCreateBTCDel, actualDel, btcHeaderInfo, inclusionProof, _, err := h.CreateDelegationWithBtcBlockHeight(
-		r, delSK, fpPK, stakingValue, 1000, 0, 0, true, false, 10, 10,
-	)
-	h.NoError(err)
-	h.CreateCovenantSigs(r, covenantSKs, msgCreateBTCDel, actualDel, 10)
-	h.AddInclusionProof(stakingTxHash, btcHeaderInfo, inclusionProof, 30)
+	// the activation event is stored at the BTC tip height of the inclusion proof
+	activate := func(btcTipHeight uint32) {
+		delSK, _, err := datagen.GenRandomBTCKeyPair(r)
+		h.NoError(err)
+		stakingTxHash, msgCreateBTCDel, actualDel, btcHeaderInfo, inclusionProof, _, err := h.CreateDelegationWithBtcBlockHeight(
+			r, delSK, fpPK, stakingValue, 1000, 0, 0, true, false, 10, 10,
+		)
+		h.NoError(err)
+		h.CreateCovenantSigs(r, covenantSKs, msgCreateBTCDel, actualDel, 10)
+		h.AddInclusionProof(stakingTxHash, btcHeaderInfo, inclusionProof, btcTipHeight)
+	}
+	activate(30)
+	activate(31)
 
-	h.BTCLightClientKeeper.EXPECT().GetTipInfo(gomock.Any()).Return(&btclctypes.BTCHeaderInfo{Height: 30}).AnyTimes()
+	btcTip := uint32(30)
+	h.BTCLightClientKeeper.EXPECT().GetTipInfo(gomock.Any()).DoAndReturn(func(context.Context) *btclctypes.BTCHeaderInfo {
+		return &btclctypes.BTCHeaderInfo{Height: btcTip}
+	}).AnyTimes()
 	height := uint64(10)
 	h.SetCtxHeight(height)
 	h.BeginBlocker()
@@ -2209,14 +2219,15 @@ func TestUpdatePowerDistReturnsEarlyOnceSunset(t *testing.T) {
 	params.MaxActiveFinalityProviders = 0
 	h.NoError(h.FinalityKeeper.SetParams(h.Ctx, params))
 
-	// H: the previous cache still has an active FP, so the block runs in full
+	// H: the previous cache still has an active FP, but nothing is processed:
+	// no cache, the second activation is dropped unprocessed and no hook runs
 	height++
+	btcTip++
 	h.SetCtxHeight(height)
 	h.BeginBlocker()
-	dc := h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height)
-	require.NotNil(t, dc)
-	require.Zero(t, dc.NumActiveFps)
+	require.Nil(t, h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height))
 	require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
+	require.Empty(t, h.BTCStakingKeeper.GetAllPowerDistUpdateEvents(h.Ctx, 30, 31))
 
 	// from H+1 on nothing is written
 	for i := 0; i < 3; i++ {

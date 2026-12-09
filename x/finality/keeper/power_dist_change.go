@@ -43,8 +43,11 @@ func (k Keeper) UpdatePowerDist(ctx context.Context) {
 		}
 	}()
 
-	// finality is sunset, nothing left to track
-	if dc.NumActiveFps == 0 && k.GetParams(ctx).MaxActiveFinalityProviders == 0 {
+	// the sunset block processes nothing either: its removal hooks would walk
+	// every active FP, and x/incentive records every delegation under the FP's
+	// address while x/costaking only counted those of active FPs, so a costaker
+	// could go negative
+	if k.GetParams(ctx).MaxActiveFinalityProviders == 0 {
 		return
 	}
 
