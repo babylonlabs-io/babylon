@@ -94,6 +94,7 @@ import (
 	"github.com/spf13/cast"
 
 	"github.com/babylonlabs-io/babylon/v4/app/ante"
+	"github.com/babylonlabs-io/babylon/v4/app/blockedmsgs"
 	appkeepers "github.com/babylonlabs-io/babylon/v4/app/keepers"
 	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
 	"github.com/babylonlabs-io/babylon/v4/app/upgrades"
@@ -618,7 +619,8 @@ func (app *BabylonApp) RegisterServicesWithoutStaking() {
 	stkModTemp := app.ModuleManager.Modules[stakingtypes.ModuleName]
 	delete(app.ModuleManager.Modules, stakingtypes.ModuleName)
 
-	if err := app.ModuleManager.RegisterServices(app.configurator); err != nil {
+	// the disabled BTC staking methods get no route, see app/blockedmsgs
+	if err := app.ModuleManager.RegisterServices(blockedmsgs.FilterConfigurator(app.configurator)); err != nil {
 		panic(err)
 	}
 

@@ -18,7 +18,9 @@ const (
 	NanosecondsPerYear = NanosecondsPerSecond * SecondsPerYear                                // 31,556,952,000,000,000
 
 	// InitialInflationRate is the inflation rate that the network starts at.
-	InitialInflationRate = 0.055
+	// The 2% goes entirely to BABY stakers, with CometBFT validators charging
+	// their commission on it.
+	InitialInflationRate = 0.02
 	// DisinflationRate is the rate at which the inflation rate decreases each year.
 	DisinflationRate = 0
 	// TargetInflationRate is the inflation rate that the network aims to

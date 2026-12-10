@@ -145,7 +145,7 @@ func newMultiValDriver(r *rand.Rand, t *testing.T) *multiValDriver {
 	driver := &BabylonAppDriver{
 		r: r, t: t, App: tmpApp, BlsSigner: *blsSigner0,
 		SenderInfo: &SenderInfo{privKey: &valPrivKey, sequenceNumber: 1, accountNumber: 0},
-		BlockExec: blockExec, BlockStore: blockStore, StateStore: stateStore,
+		BlockExec:  blockExec, BlockStore: blockStore, StateStore: stateStore,
 		NodeDir: chain.Nodes[0].ConfigDir, CometAddress: vals[0].CometAddress,
 		ValAddress: vals[0].ValAddress, CometPrivKey: vals[0].CometPrivKey,
 		CurrentTime: time.Now(),
