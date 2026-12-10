@@ -49,10 +49,10 @@ type ChainConfig struct {
 	StartingBtcStakingParams *StartingBtcStakingParams // customizable x/btcstaking params when starting the new chain
 
 	// Slashing parameters
-	SignedBlocksWindow   int64
-	MinSignedPerWindow   string
+	SignedBlocksWindow    int64
+	MinSignedPerWindow    string
 	SlashFractionDowntime string
-	DowntimeJailDuration time.Duration
+	DowntimeJailDuration  time.Duration
 }
 
 // Chain represents a blockchain with multiple nodes
