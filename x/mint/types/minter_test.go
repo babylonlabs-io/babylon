@@ -15,67 +15,15 @@ import (
 	"github.com/babylonlabs-io/babylon/v4/x/mint/types"
 )
 
+// TestCalculateInflationRate: the rate is InitialInflationRate in every year,
+// there is no schedule
 func TestCalculateInflationRate(t *testing.T) {
 	minter := types.DefaultMinter()
 	genesisTime := time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC)
-
-	type testCase struct {
-		year int64
-		want float64
-	}
-
-	testCases := []testCase{
-		{0, 0.02},
-		{1, 0.02},
-		{2, 0.02},
-		{3, 0.02},
-		{4, 0.02},
-		{5, 0.02},
-		{6, 0.02},
-		{7, 0.02},
-		{8, 0.02},
-		{9, 0.02},
-		{10, 0.02},
-		{11, 0.02},
-		{12, 0.02},
-		{13, 0.02},
-		{14, 0.02},
-		{15, 0.02},
-		{16, 0.02},
-		{17, 0.02},
-		{18, 0.02},
-		{19, 0.02},
-		{20, 0.02},
-		{21, 0.02},
-		{22, 0.02},
-		{23, 0.02},
-		{24, 0.02},
-		{25, 0.02},
-		{26, 0.02},
-		{27, 0.02},
-		{28, 0.02},
-		{29, 0.02},
-		{30, 0.02},
-		{31, 0.02},
-		{32, 0.02},
-		{33, 0.02},
-		{34, 0.02},
-		{35, 0.02},
-		{36, 0.02},
-		{37, 0.02},
-		{38, 0.02},
-		{39, 0.02},
-		{40, 0.02},
-	}
-
-	for _, tc := range testCases {
-		years := time.Duration(tc.year * types.NanosecondsPerYear * int64(time.Nanosecond))
-		blockTime := genesisTime.Add(years)
+	for year := int64(0); year <= 40; year++ {
+		blockTime := genesisTime.Add(time.Duration(year * types.NanosecondsPerYear * int64(time.Nanosecond)))
 		ctx := sdk.NewContext(nil, tmproto.Header{}, false, nil).WithBlockTime(blockTime)
-		inflationRate := minter.CalculateInflationRate(ctx, genesisTime)
-		got, err := inflationRate.Float64()
-		assert.NoError(t, err)
-		assert.Equal(t, tc.want, got, "want %v got %v year %v blockTime %v", tc.want, got, tc.year, blockTime)
+		require.True(t, minter.CalculateInflationRate(ctx, genesisTime).Equal(types.InitialInflationRateAsDec()), "year %d", year)
 	}
 }
 

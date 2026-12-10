@@ -612,57 +612,22 @@ func NewBabylonApp(
 	return app
 }
 
-// filteredMsgModules are the modules whose Msg service carries a disabled
-// message. They are registered through blockedmsgs.FilterConfigurator so the
-// disabled methods get no route at all.
-var filteredMsgModules = []string{btcstakingtypes.ModuleName}
-
-// RegisterServicesWithoutStaking calls the module manager registration services
-// without the staking module, and registers the filtered modules through a
-// configurator that drops the disabled methods from their Msg services.
+// RegisterServicesWithoutStaking calls the module manager
+// registration services without the staking module.
 func (app *BabylonApp) RegisterServicesWithoutStaking() {
 	// removes the staking module from the register services
 	stkModTemp := app.ModuleManager.Modules[stakingtypes.ModuleName]
 	delete(app.ModuleManager.Modules, stakingtypes.ModuleName)
 
-	filteredMods := make([]interface{}, len(filteredMsgModules))
-	for i, name := range filteredMsgModules {
-		filteredMods[i] = app.ModuleManager.Modules[name]
-		delete(app.ModuleManager.Modules, name)
-	}
-
-	if err := app.ModuleManager.RegisterServices(app.configurator); err != nil {
+	// the disabled BTC staking methods get no route, see app/blockedmsgs
+	if err := app.ModuleManager.RegisterServices(blockedmsgs.FilterConfigurator(app.configurator)); err != nil {
 		panic(err)
 	}
 
 	app.RegisterStakingQueryAndMigrations()
-	app.RegisterModulesWithoutDisabledMsgs(filteredMods)
 
-	// adds the staking and the filtered modules back
+	// adds the staking module back it back
 	app.ModuleManager.Modules[stakingtypes.ModuleName] = stkModTemp
-	for i, name := range filteredMsgModules {
-		app.ModuleManager.Modules[name] = filteredMods[i]
-	}
-}
-
-// RegisterModulesWithoutDisabledMsgs registers the given modules through a
-// configurator that drops the disabled methods from their Msg services. Query
-// servers and migrations are registered unchanged.
-func (app *BabylonApp) RegisterModulesWithoutDisabledMsgs(mods []interface{}) {
-	cfg := blockedmsgs.FilterConfigurator(app.configurator)
-
-	for i, m := range mods {
-		mod, ok := m.(module.HasServices)
-		if !ok {
-			panic(fmt.Sprintf("module %s does not register services", filteredMsgModules[i]))
-		}
-
-		mod.RegisterServices(cfg)
-
-		if err := app.configurator.Error(); err != nil {
-			panic(err)
-		}
-	}
 }
 
 // RegisterStakingQueryAndMigrations registrates in the configurator

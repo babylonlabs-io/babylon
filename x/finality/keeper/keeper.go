@@ -107,12 +107,8 @@ func (k Keeper) GetCurrentEpoch(ctx context.Context) uint64 {
 // to start handling liveness, tally and index blocks.
 func (k Keeper) IsFinalityActive(ctx context.Context) (activated bool) {
 	params := k.GetParams(ctx)
-	// no finality provider can be active, so there is nothing to index,
-	// tally, check for liveness or reward
-	if params.MaxActiveFinalityProviders == 0 {
-		return false
-	}
-	if uint64(sdk.UnwrapSDKContext(ctx).HeaderInfo().Height) < params.FinalityActivationHeight {
+	// no active finality provider means nothing to index, tally or reward
+	if params.MaxActiveFinalityProviders == 0 || uint64(sdk.UnwrapSDKContext(ctx).HeaderInfo().Height) < params.FinalityActivationHeight {
 		return false
 	}
 

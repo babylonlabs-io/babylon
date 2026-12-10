@@ -91,11 +91,11 @@ func TestBlockedBtcStakingMsgRejectedInCheckTx(t *testing.T) {
 	require.Contains(t, res.Log, "no message handler found")
 }
 
-// TestBlockedBtcStakingMsgInsideAuthzExecRejectedInCheckTx covers the gap
-// baseapp does not: a disabled message nested in authz.MsgExec is not a message
-// of the transaction, so the runTx route check never sees it. The ante
-// decorator is what keeps it out of the mempool.
-func TestBlockedBtcStakingMsgInsideAuthzExecRejectedInCheckTx(t *testing.T) {
+// TestBlockedBtcStakingMsgInsideAuthzExecFailsAtExecution: a disabled message
+// nested in authz.MsgExec is not a message of the transaction, so the runTx
+// route check does not see it and CheckTx accepts the transaction. x/authz then
+// finds no route for it at execution, and the transaction pays its fee.
+func TestBlockedBtcStakingMsgInsideAuthzExecFailsAtExecution(t *testing.T) {
 	t.Parallel()
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 	d := NewBabylonAppDriverTmpDir(r, t)
@@ -108,8 +108,11 @@ func TestBlockedBtcStakingMsgInsideAuthzExecRejectedInCheckTx(t *testing.T) {
 	txBytes := d.CreateTx(t, d.SenderInfo, DefaultGasLimit, defaultFeeCoin, &exec)
 	res, err := d.App.CheckTx(checkTxReq(txBytes))
 	require.NoError(t, err)
-	require.NotEqual(t, uint32(0), res.Code, res.Log)
-	require.Contains(t, res.Log, "message type "+sdk.MsgTypeURL(msg)+" is disabled")
+	require.Equal(t, uint32(0), res.Code, res.Log)
+
+	results := d.GenerateNewBlockAssertExecutionFailure()
+	require.NotEmpty(t, results)
+	require.Contains(t, results[0].Log, "unrecognized message route")
 }
 
 // TestBlockedBtcStakingMsgRejectedAtProposalSubmission shows x/gov refuses to

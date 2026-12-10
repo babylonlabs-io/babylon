@@ -1,3 +1,16 @@
+// Package blockedmsgs removes from the message router the messages that would
+// bring new BTC stake or new finality providers into Babylon Genesis after the
+// BTC staking sunset: MsgCreateBTCDelegation, MsgBtcStakeExpand and
+// MsgCreateFinalityProvider. Unbonding, covenant signatures, inclusion proofs
+// and finality provider management keep working so that existing stake can
+// leave.
+//
+// The block is unconditional. No account, module or governance proposal can
+// execute these messages while this package is wired in. Lifting the block
+// needs a new binary.
+//
+// The package follows the one written for GHSA-r736-mfj4-4hj5, which removed
+// the CosmWasm code upload messages the same way.
 package blockedmsgs
 
 import (
@@ -9,9 +22,8 @@ import (
 // btcStakingMsgServiceName is the gRPC service that carries the disabled methods.
 const btcStakingMsgServiceName = "babylon.btcstaking.v1.Msg"
 
-// blockedMethods names the gRPC methods whose request type is on the denylist,
-// per service. TestBlockedMethodsMatchTypeURLs asserts this stays in step with
-// typeURLs, so the two cannot drift apart silently.
+// blockedMethods names the gRPC methods dropped from the router, per service.
+// TestBlockedMethodsExistInServices asserts the service still declares them.
 var blockedMethods = map[string]map[string]struct{}{
 	btcStakingMsgServiceName: {
 		"CreateBTCDelegation":    {},
@@ -22,9 +34,8 @@ var blockedMethods = map[string]map[string]struct{}{
 
 // FilterConfigurator returns a module.Configurator that drops the disabled
 // methods from any Msg service registered through it. A message with no handler
-// is refused earlier and in more places than a message the circuit breaker
-// denies: baseapp rejects it in CheckTx, x/gov refuses to accept a proposal
-// carrying it, and x/authz refuses to grant it.
+// is refused everywhere: baseapp in CheckTx, x/gov at proposal submission,
+// x/authz at grant creation, authz.MsgExec, contracts and ICA at execution.
 //
 // This follows the pattern Babylon already uses for x/staking, described in
 // x/epoching/README.md: the entire routing of x/staking is never registered so
