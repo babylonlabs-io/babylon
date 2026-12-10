@@ -15,67 +15,15 @@ import (
 	"github.com/babylonlabs-io/babylon/v4/x/mint/types"
 )
 
+// TestCalculateInflationRate: the rate is InitialInflationRate in every year,
+// there is no schedule
 func TestCalculateInflationRate(t *testing.T) {
 	minter := types.DefaultMinter()
 	genesisTime := time.Date(2023, 1, 1, 0, 0, 0, 0, time.UTC)
-
-	type testCase struct {
-		year int64
-		want float64
-	}
-
-	testCases := []testCase{
-		{0, 0.055},
-		{1, 0.055},
-		{2, 0.055},
-		{3, 0.055},
-		{4, 0.055},
-		{5, 0.055},
-		{6, 0.055},
-		{7, 0.055},
-		{8, 0.055},
-		{9, 0.055},
-		{10, 0.055},
-		{11, 0.055},
-		{12, 0.055},
-		{13, 0.055},
-		{14, 0.055},
-		{15, 0.055},
-		{16, 0.055},
-		{17, 0.055},
-		{18, 0.055},
-		{19, 0.055},
-		{20, 0.055},
-		{21, 0.055},
-		{22, 0.055},
-		{23, 0.055},
-		{24, 0.055},
-		{25, 0.055},
-		{26, 0.055},
-		{27, 0.055},
-		{28, 0.055},
-		{29, 0.055},
-		{30, 0.055},
-		{31, 0.055},
-		{32, 0.055},
-		{33, 0.055},
-		{34, 0.055},
-		{35, 0.055},
-		{36, 0.055},
-		{37, 0.055},
-		{38, 0.055},
-		{39, 0.055},
-		{40, 0.055},
-	}
-
-	for _, tc := range testCases {
-		years := time.Duration(tc.year * types.NanosecondsPerYear * int64(time.Nanosecond))
-		blockTime := genesisTime.Add(years)
+	for year := int64(0); year <= 40; year++ {
+		blockTime := genesisTime.Add(time.Duration(year * types.NanosecondsPerYear * int64(time.Nanosecond)))
 		ctx := sdk.NewContext(nil, tmproto.Header{}, false, nil).WithBlockTime(blockTime)
-		inflationRate := minter.CalculateInflationRate(ctx, genesisTime)
-		got, err := inflationRate.Float64()
-		assert.NoError(t, err)
-		assert.Equal(t, tc.want, got, "want %v got %v year %v blockTime %v", tc.want, got, tc.year, blockTime)
+		require.True(t, minter.CalculateInflationRate(ctx, genesisTime).Equal(types.InitialInflationRateAsDec()), "year %d", year)
 	}
 }
 
@@ -101,16 +49,16 @@ func TestCalculateBlockProvision(t *testing.T) {
 			annualProvisions: annualProvisions,
 			current:          current,
 			previous:         current.Add(-blockInterval),
-			// 55 billion ubbn (annual provisions) * 15 (seconds) / 31,556,952 (seconds per year) = 26143.209268119430545763735356950823387505865585498 which truncates to 26143 ubbn
-			want: sdk.NewCoin(types.DefaultBondDenom, math.NewInt(26143)),
+			// 20 billion ubbn (annual provisions) * 15 (seconds) / 31,556,952 (seconds per year) = 9506.621552043429289368631038891208504547587485636 which truncates to 9506 ubbn
+			want: sdk.NewCoin(types.DefaultBondDenom, math.NewInt(9506)),
 		},
 		{
 			name:             "one 30 second block during the first year",
 			annualProvisions: annualProvisions,
 			current:          current,
 			previous:         current.Add(-2 * blockInterval),
-			// 55 billion ubbn (annual provisions) * 30 (seconds) / 31,556,952 (seconds per year) = 52286.418536238861091527470713901646775011731170995  which truncates to 52.286 ubbn
-			want: sdk.NewCoin(types.DefaultBondDenom, math.NewInt(52286)),
+			// 20 billion ubbn (annual provisions) * 30 (seconds) / 31,556,952 (seconds per year) = 19013.243104086858578737262077782417009095174971272 which truncates to 19013 ubbn
+			want: sdk.NewCoin(types.DefaultBondDenom, math.NewInt(19013)),
 		},
 		{
 			name:             "capped at maximum when block provision exceeds limit",

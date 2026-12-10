@@ -65,10 +65,6 @@ func (p Params) String() string {
 // Validate validates the params
 // finality activation height can be any value, even 0.
 func (p Params) Validate() error {
-	if err := validateMaxActiveFinalityProviders(p.MaxActiveFinalityProviders); err != nil {
-		return err
-	}
-
 	if err := validateSignedBlocksWindow(p.SignedBlocksWindow); err != nil {
 		return err
 	}
@@ -85,15 +81,6 @@ func (p Params) Validate() error {
 		return err
 	}
 
-	return nil
-}
-
-// validateMaxActiveFinalityProviders checks if the maximum number of
-// active finality providers is at least the default value
-func validateMaxActiveFinalityProviders(maxActiveFinalityProviders uint32) error {
-	if maxActiveFinalityProviders == 0 {
-		return fmt.Errorf("max finality providers must be positive")
-	}
 	return nil
 }
 

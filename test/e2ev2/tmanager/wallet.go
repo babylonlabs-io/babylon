@@ -2,11 +2,14 @@ package tmanager
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
-	"cosmossdk.io/math"
-	appsigner "github.com/babylonlabs-io/babylon/v4/app/signer"
+	"github.com/stretchr/testify/require"
+
 	"github.com/btcsuite/btcd/btcec/v2"
+
+	"cosmossdk.io/math"
 	cmtcfg "github.com/cometbft/cometbft/config"
 	"github.com/cometbft/cometbft/crypto/ed25519"
 	"github.com/cometbft/cometbft/privval"
@@ -20,11 +23,10 @@ import (
 	sdksigning "github.com/cosmos/cosmos-sdk/types/tx/signing"
 	authsigning "github.com/cosmos/cosmos-sdk/x/auth/signing"
 	"github.com/cosmos/go-bip39"
-	"github.com/stretchr/testify/require"
 
 	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
+	appsigner "github.com/babylonlabs-io/babylon/v4/app/signer"
 	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
 )
 
 const (
@@ -63,21 +65,6 @@ type ValidatorWallet struct {
 	ConsKey          *appsigner.ConsensusKey
 	ConsensusAddress sdk.ConsAddress
 	ValidatorAddress sdk.ValAddress
-}
-
-// FinalityProvider represents a finality provider actor
-type FinalityProvider struct {
-	*WalletSender
-	BtcPrivKey *btcec.PrivateKey
-	// BtcPrivateKey is an alias of BtcPrivKey populated by NewFpWithWallet
-	// for the stake-expansion test helpers backported from main.
-	BtcPrivateKey *btcec.PrivateKey
-	// PublicKey is the BIP340-encoded public key, populated by
-	// NewFpWithWallet for the stake-expansion test helpers backported from
-	// main.
-	PublicKey   *bbn.BIP340PubKey
-	Description string
-	Commission  math.LegacyDec
 }
 
 // BtcStaker represents a Bitcoin staker actor
@@ -137,22 +124,19 @@ func (ws *WalletSender) ChainID() string {
 	return ws.Node.ChainConfig.ChainID
 }
 
-// SignMsg creates and signs a transaction with the provided messages using
-// the default gas limit of 300_000.
+// SignMsg creates and signs a transaction with the provided messages using the default gas limit.
 func (ws *WalletSender) SignMsg(msgs ...sdk.Msg) *sdktx.Tx {
-	return ws.SignMsgWithGas(300_000, msgs...)
+	return ws.SignMsgWithGas(300000, msgs...)
 }
 
-// SignMsgWithGas is like SignMsg but lets the caller pin a custom gas limit,
-// for cases like inserting many BTC headers via MsgInsertHeaders where the
-// per-tx gas grows with BTC light client depth.
+// SignMsgWithGas creates and signs a transaction with a custom gas limit.
 func (ws *WalletSender) SignMsgWithGas(gasLimit uint64, msgs ...sdk.Msg) *sdktx.Tx {
 	txBuilder := util.EncodingConfig.TxConfig.NewTxBuilder()
 	err := txBuilder.SetMsgs(msgs...)
 	require.NoError(ws.T(), err, "failed to set messages")
 
-	// Set fee and gas
-	txBuilder.SetFeeAmount(sdk.NewCoins(sdk.NewCoin(appparams.DefaultBondDenom, math.NewInt(20000))))
+	fee := math.NewIntFromUint64(gasLimit / 15) // ~0.067ubbn per gas
+	txBuilder.SetFeeAmount(sdk.NewCoins(sdk.NewCoin(appparams.DefaultBondDenom, fee)))
 	txBuilder.SetGasLimit(gasLimit)
 
 	pubKey := ws.PrivKey.PubKey()
@@ -223,17 +207,11 @@ func (ws *WalletSender) SignMsgWithGas(gasLimit uint64, msgs ...sdk.Msg) *sdktx.
 // If the wallet is tagged to wait to verify the transaction it waits for one block
 // and checks if the transaction execution was success (code == 0).
 func (ws *WalletSender) SubmitMsgs(msgs ...sdk.Msg) (txHash string, tx *sdktx.Tx) {
-	return ws.SubmitMsgsWithGas(300_000, msgs...)
-}
-
-// SubmitMsgsWithGas is like SubmitMsgs but uses a custom gas limit. Useful for
-// txs whose cost grows with chain state (e.g., MsgInsertHeaders once the BTC
-// light client has many headers).
-func (ws *WalletSender) SubmitMsgsWithGas(gasLimit uint64, msgs ...sdk.Msg) (txHash string, tx *sdktx.Tx) {
-	signedTx := ws.SignMsgWithGas(gasLimit, msgs...)
+	// Sign and submit the transaction
+	signedTx := ws.SignMsg(msgs...)
 
 	txHash, err := ws.Node.SubmitTx(signedTx)
-	require.NoError(ws.T(), err, "Failed to submit transaction")
+	require.NoErrorf(ws.T(), err, "Failed to submit tx: %+v", msgs)
 
 	ws.AddTxSent(txHash)
 	if ws.VerifySentTx {
@@ -308,6 +286,32 @@ func CreateConsensusBlsKey(mnemonic, rootDir string) (*appsigner.ConsensusKey, e
 	}
 
 	filePV := GenCometKey(mnemonic, rootDir)
+	return &appsigner.ConsensusKey{
+		Comet: &filePV.Key,
+		Bls:   &bls.Key,
+	}, nil
+}
+
+// LoadConsensusKey loads the consensus keys that `babylond init` created when
+// the node was bootstrapped from a released image. Generating them again on
+// the host would replace files the container already resolved, which cached
+// filesystems such as virtiofs then fail to open.
+func LoadConsensusKey(rootDir string) (*appsigner.ConsensusKey, error) {
+	config := NodeConfig(rootDir)
+	filePV := privval.LoadFilePV(config.PrivValidatorKeyFile(), config.PrivValidatorStateFile())
+
+	blsPasswordFile := appsigner.DefaultBlsPasswordFile(rootDir)
+	if err := os.WriteFile(blsPasswordFile, []byte(BlsPwd), 0o400); err != nil {
+		return nil, fmt.Errorf("failed to write bls password file: %w", err)
+	}
+	bls, found, err := appsigner.TryLoadBlsFromFile(appsigner.DefaultBlsKeyFile(rootDir), blsPasswordFile)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load bls key: %w", err)
+	}
+	if !found {
+		return nil, fmt.Errorf("no bls key in %s", rootDir)
+	}
+
 	return &appsigner.ConsensusKey{
 		Comet: &filePV.Key,
 		Bls:   &bls.Key,
