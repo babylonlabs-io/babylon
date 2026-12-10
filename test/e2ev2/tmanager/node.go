@@ -50,6 +50,7 @@ import (
 	blc "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
 	checkpointingtypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
 	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
 )
 
 const (
@@ -96,10 +97,13 @@ type ValidatorNode struct {
 // NewNode creates a new regular node and necessary files with default wallet
 func NewNode(tm *TestManager, name string, cfg *ChainConfig) *Node {
 	n := NewNodeWithoutBls(tm, name, cfg)
-	// even regular nodes needs bls keys
-	// to avoid errors in signer.LoadOrGenBlsKey
-	_, err := GenBlsKey(n.Home)
-	require.NoError(n.T(), err)
+	// even regular nodes needs bls keys to avoid errors in
+	// signer.LoadOrGenBlsKey; a node bootstrapped from a released image already
+	// got one from `babylond init`
+	if cfg.BootstrapRepository == "" {
+		_, err := GenBlsKey(n.Home)
+		require.NoError(n.T(), err)
+	}
 	return n
 }
 
@@ -139,7 +143,14 @@ func NewValidatorNode(tm *TestManager, name string, cfg *ChainConfig) *Validator
 	n := NewNodeWithoutBls(tm, name, cfg)
 
 	valW := n.CreateWallet(name)
-	consKey, err := CreateConsensusBlsKey(valW.Mnemonic, n.Home)
+	var consKey *appsigner.ConsensusKey
+	var err error
+	if cfg.BootstrapRepository != "" {
+		// keep the keys `babylond init` created in the bootstrap container
+		consKey, err = LoadConsensusKey(n.Home)
+	} else {
+		consKey, err = CreateConsensusBlsKey(valW.Mnemonic, n.Home)
+	}
 	require.NoError(n.T(), err)
 
 	return &ValidatorNode{
@@ -580,7 +591,14 @@ func (n *Node) RunNodeResource() *dockertest.Resource {
 
 func (n *Node) WaitFinalityIsActivated() (activatedHeight uint64) {
 	require.Eventually(n.T(), func() bool {
-		activatedHeight = n.QueryActivatedHeight()
+		// the query errors until BTC staking is activated, so it cannot be
+		// asserted inside the poll
+		n.FinalityQuery(func(qc ftypes.QueryClient) {
+			resp, err := qc.ActivatedHeight(context.Background(), &ftypes.QueryActivatedHeightRequest{})
+			if err == nil {
+				activatedHeight = resp.Height
+			}
+		})
 		return activatedHeight > 0
 	}, time.Minute*4, 10*time.Second)
 	n.T().Logf("the activated height is %d", activatedHeight)

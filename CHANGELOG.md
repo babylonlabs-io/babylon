@@ -37,6 +37,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## Unreleased
 
+### State Machine Breaking
+
+- [#2055](https://github.com/babylonlabs-io/babylon/pull/2055) feat(upgrade): v5 sunsets BTC staking on Babylon Genesis
+
 ### Improvements
 
 - [#2036](https://github.com/babylonlabs-io/babylon/pull/2036) fix(release): pin goreleaser-cross to Go 1.25 by digest (backport #2035)
