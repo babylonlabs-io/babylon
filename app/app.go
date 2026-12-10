@@ -96,6 +96,7 @@ import (
 	"github.com/babylonlabs-io/babylon/v4/app/ante"
 	appkeepers "github.com/babylonlabs-io/babylon/v4/app/keepers"
 	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
+	"github.com/babylonlabs-io/babylon/v4/app/recoverylock"
 	"github.com/babylonlabs-io/babylon/v4/app/upgrades"
 	"github.com/babylonlabs-io/babylon/v4/client/docs"
 	bbn "github.com/babylonlabs-io/babylon/v4/types"
@@ -241,6 +242,7 @@ func NewBabylonApp(
 	std.RegisterInterfaces(interfaceRegistry)
 
 	bApp := baseapp.NewBaseApp(appName, logger, db, txConfig.TxDecoder(), baseAppOptions...)
+	lockConfig := recoverylock.MustConfig(bApp.ChainID())
 	bApp.SetCommitMultiStoreTracer(traceStore)
 	bApp.SetVersion(version.Version)
 	bApp.SetInterfaceRegistry(interfaceRegistry)
@@ -276,6 +278,7 @@ func NewBabylonApp(
 		wasmConfig,
 		wasmOpts,
 		BlockedAddresses(),
+		lockConfig,
 	)
 
 	// Create IBC Tendermint Light Client Stack
@@ -296,7 +299,7 @@ func NewBabylonApp(
 		),
 		auth.NewAppModule(appCodec, app.AccountKeeper, authsims.RandomGenesisAccounts, app.GetSubspace(authtypes.ModuleName)),
 		vesting.NewAppModule(app.AccountKeeper, app.BankKeeper),
-		bank.NewAppModule(appCodec, app.BankKeeper, app.AccountKeeper, app.GetSubspace(banktypes.ModuleName)),
+		bank.NewAppModule(appCodec, app.BankModuleKeeper, app.AccountKeeper, app.GetSubspace(banktypes.ModuleName)),
 		feegrantmodule.NewAppModule(appCodec, app.AccountKeeper, app.BankKeeper, app.FeeGrantKeeper, app.interfaceRegistry),
 		gov.NewAppModule(appCodec, &app.GovKeeper, app.AccountKeeper, app.BankKeeper, app.GetSubspace(govtypes.ModuleName)),
 		mint.NewAppModule(appCodec, app.MintKeeper, app.AccountKeeper),
@@ -477,7 +480,18 @@ func NewBabylonApp(
 	// Uncomment if you want to set a custom migration order here.
 	// app.mm.SetOrderMigrations(custom order)
 
-	app.configurator = module.NewConfigurator(app.appCodec, app.MsgServiceRouter(), app.GRPCQueryRouter())
+	recoveryPolicy := recoverylock.Ante{
+		Config:       lockConfig,
+		Codec:        app.appCodec,
+		Distribution: app.DistrKeeper.GetDelegatorWithdrawAddr,
+		Incentive:    app.IncentiveKeeper.GetWithdrawAddr,
+		LastHeight:   app.LastBlockHeight,
+	}
+	recoveryWasm := recoverylock.WasmServer{Policy: recoveryPolicy, Reader: &app.WasmKeeper}
+	app.configurator = module.NewConfigurator(app.appCodec, recoverylock.MsgServices{
+		Inner: app.MsgServiceRouter(),
+		Wasm:  recoveryWasm,
+	}, app.GRPCQueryRouter())
 	app.RegisterServicesWithoutStaking()
 	autocliv1.RegisterQueryServer(app.GRPCQueryRouter(), runtimeservices.NewAutoCLIQueryService(app.ModuleManager.Modules))
 
@@ -513,7 +527,7 @@ func NewBabylonApp(
 		appOpts,
 		&app.AccountKeeper,
 		app.BankKeeper,
-		&app.FeeGrantKeeper,
+		recoverylock.FeeGrants{FeegrantKeeper: &app.FeeGrantKeeper, Config: lockConfig},
 		txConfig.SignModeHandler(),
 		app.IBCKeeper,
 		&wasmConfig,
@@ -551,7 +565,17 @@ func NewBabylonApp(
 	})
 	app.SetBeginBlocker(app.BeginBlocker)
 	app.SetEndBlocker(app.EndBlocker)
-	app.SetAnteHandler(anteHandler)
+	if lockConfig != nil {
+		app.SetAnteHandler(func(ctx sdk.Context, tx sdk.Tx, simulate bool) (sdk.Context, error) {
+			checked, err := recoveryPolicy.AnteHandle(ctx, tx, simulate, anteHandler)
+			if err != nil {
+				return checked, err
+			}
+			return checked, recoveryWasm.CheckSignedTransaction(checked, tx)
+		})
+	} else {
+		app.SetAnteHandler(anteHandler)
+	}
 
 	// set postHandler
 	postHandler := sdk.ChainPostDecorators(

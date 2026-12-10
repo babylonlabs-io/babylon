@@ -44,6 +44,7 @@ import (
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
 
 	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
+	"github.com/babylonlabs-io/babylon/v4/app/recoverylock"
 	bbn "github.com/babylonlabs-io/babylon/v4/types"
 	owasm "github.com/babylonlabs-io/babylon/v4/wasmbinding"
 	btccheckpointkeeper "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/keeper"
@@ -130,6 +131,7 @@ type AppKeepers struct {
 	// keepers
 	AccountKeeper         authkeeper.AccountKeeper
 	BankKeeper            bankkeeper.Keeper
+	BankModuleKeeper      bankkeeper.BaseKeeper
 	StakingKeeper         *stakingkeeper.Keeper
 	SlashingKeeper        slashingkeeper.Keeper
 	MintKeeper            mintkeeper.Keeper
@@ -195,6 +197,7 @@ func (ak *AppKeepers) InitKeepers(
 	wasmConfig wasmtypes.NodeConfig,
 	wasmOpts []wasmkeeper.Option,
 	blockedAddress map[string]bool,
+	lockConfig *recoverylock.Config,
 ) {
 	powLimit := btcConfig.PowLimit()
 	btcNetParams := btcConfig.NetParams()
@@ -249,7 +252,7 @@ func (ak *AppKeepers) InitKeepers(
 		appparams.AccGov.String(),
 	)
 
-	bankKeeper := bankkeeper.NewBaseKeeper(
+	baseBankKeeper := bankkeeper.NewBaseKeeper(
 		appCodec,
 		runtime.NewKVStoreService(keys[banktypes.StoreKey]),
 		accountKeeper,
@@ -257,6 +260,17 @@ func (ak *AppKeepers) InitKeepers(
 		appparams.AccGov.String(),
 		logger,
 	)
+
+	var bankKeeper bankkeeper.Keeper = baseBankKeeper
+	router := baseapp.MessageRouter(bApp.MsgServiceRouter())
+	if lockConfig != nil {
+		baseBankKeeper.AppendSendRestriction(lockConfig.SendRestriction())
+		bankKeeper = recoverylock.BankAccounts{Keeper: bankKeeper, Config: lockConfig}
+		router = recoverylock.Router{Inner: router, Policy: recoverylock.Ante{
+			Config: lockConfig,
+			Codec:  appCodec,
+		}}
+	}
 
 	stakingKeeper := stakingkeeper.NewKeeper(
 		appCodec,
@@ -269,12 +283,16 @@ func (ak *AppKeepers) InitKeepers(
 	)
 
 	// NOTE: the epoching module has to be set before the chekpointing module, as the checkpointing module will have access to the epoching module
+	stakingServer := stakingkeeper.NewMsgServerImpl(stakingKeeper)
+	if lockConfig != nil {
+		stakingServer = recoverylock.EpochStaking{MsgServer: stakingServer, Config: lockConfig}
+	}
 	epochingKeeper := epochingkeeper.NewKeeper(
 		appCodec,
 		runtime.NewKVStoreService(keys[epochingtypes.StoreKey]),
 		bankKeeper,
 		stakingKeeper,
-		stakingkeeper.NewMsgServerImpl(stakingKeeper),
+		stakingServer,
 		appparams.AccGov.String(),
 	)
 
@@ -309,6 +327,7 @@ func (ak *AppKeepers) InitKeepers(
 	ak.AccountKeeper = accountKeeper
 
 	ak.BankKeeper = bankKeeper
+	ak.BankModuleKeeper = baseBankKeeper
 
 	ak.StakingKeeper = stakingKeeper
 
@@ -379,6 +398,7 @@ func (ak *AppKeepers) InitKeepers(
 	// NOTE: stakingKeeper above is passed by reference, so that it will contain these hooks
 	ak.StakingKeeper.SetHooks(
 		stakingtypes.NewMultiStakingHooks(
+			recoverylock.StakingHooks{Config: lockConfig, Distribution: ak.DistrKeeper},
 			ak.DistrKeeper.Hooks(),
 			ak.SlashingKeeper.Hooks(),
 			epochingKeeper.Hooks(),
@@ -399,7 +419,7 @@ func (ak *AppKeepers) InitKeepers(
 	ak.AuthzKeeper = authzkeeper.NewKeeper(
 		runtime.NewKVStoreService(keys[authzkeeper.StoreKey]),
 		appCodec,
-		bApp.MsgServiceRouter(),
+		router,
 		ak.AccountKeeper,
 	)
 
@@ -430,6 +450,9 @@ func (ak *AppKeepers) InitKeepers(
 
 	wasmOpts = append(owasm.RegisterCustomPlugins(&ak.TokenFactoryKeeper, &epochingKeeper, &ak.CheckpointingKeeper, &ak.BTCLightClientKeeper), wasmOpts...)
 	wasmOpts = append(tokenfactorybindings.RegisterCustomPlugins(ak.BankKeeper, &ak.TokenFactoryKeeper), wasmOpts...)
+	if lockConfig != nil {
+		wasmOpts = append(wasmOpts, wasmkeeper.WithMessageHandlerDecorator(lockConfig.FactoryMessenger))
+	}
 
 	ak.WasmKeeper = wasmkeeper.NewKeeper(
 		appCodec,
@@ -441,7 +464,7 @@ func (ak *AppKeepers) InitKeepers(
 		ak.IBCKeeper.ChannelKeeper,
 		ak.IBCKeeper.ChannelKeeper,
 		ak.TransferKeeper,
-		bApp.MsgServiceRouter(),
+		router,
 		bApp.GRPCQueryRouter(),
 		homePath,
 		wasmConfig,
@@ -473,7 +496,7 @@ func (ak *AppKeepers) InitKeepers(
 		ak.BankKeeper,
 		ak.StakingKeeper,
 		ak.DistrKeeper,
-		bApp.MsgServiceRouter(),
+		router,
 		govConfig,
 		appparams.AccGov.String())
 
@@ -520,7 +543,7 @@ func (ak *AppKeepers) InitKeepers(
 		ak.GetSubspace(ibctransfertypes.ModuleName),
 		ak.IBCKeeper.ChannelKeeper,
 		ak.IBCKeeper.ChannelKeeper,
-		bApp.MsgServiceRouter(),
+		router,
 		ak.AccountKeeper,
 		ak.BankKeeper,
 		appparams.AccGov.String(),
@@ -631,7 +654,7 @@ func (ak *AppKeepers) InitKeepers(
 		ak.IBCKeeper.ChannelKeeper,
 		ak.IBCKeeper.ChannelKeeper,
 		ak.AccountKeeper,
-		bApp.MsgServiceRouter(),
+		router,
 		bApp.GRPCQueryRouter(),
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
@@ -642,7 +665,7 @@ func (ak *AppKeepers) InitKeepers(
 		ak.GetSubspace(icacontrollertypes.SubModuleName),
 		ak.IBCKeeper.ChannelKeeper,
 		ak.IBCKeeper.ChannelKeeper,
-		bApp.MsgServiceRouter(),
+		router,
 		authtypes.NewModuleAddress(govtypes.ModuleName).String(),
 	)
 	ak.ICAControllerKeeper = &icaControllerKeeper
