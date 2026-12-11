@@ -75,7 +75,7 @@ jobs:
 
           # 🏗️ Binaries
 
-          To build from source, use Go 1.26.10 and the following commands:
+          To build from source, use Go 1.26.11 and the following commands:
 
           \`\`\`sh
           git clone https://github.com/${REPO}.git

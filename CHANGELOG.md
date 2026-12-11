@@ -76,6 +76,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Bug Fixes
 
+- [#2053](https://github.com/babylonlabs-io/babylon/pull/2053) fix: patch CVEs in the babylond image and binaries: Go 1.26.11 (CVE-2026-97054), alpine 3.24 runtime with `apk upgrade` (busybox, zlib; openssl CVE-2026-107493, CVE-2026-124709), `go.opentelemetry.io/otel` v1.47.0, `klauspost/compress` v1.20.2, `gorilla/websocket` d67f41855da4, `golang.org/x/crypto` v0.59.0, `go-jose/v4` v4.1.6 (CVE-2026-116585, CVE-2026-116586, CVE-2026-116587), `golang.org/x/net` v0.62.0 (CVE-2026-78661, CVE-2026-97045); not state breaking, nodes can swap binaries one by one
 - [#1875](https://github.com/babylonlabs-io/babylon/pull/1875) chore: ensure soft-deleted FPs cannot receive new/extended BTC stake, or commit pub rand
 - [#1911](https://github.com/babylonlabs-io/babylon/pull/1911) fix: avoid panic in `ProcessProposal` when injected checkpoint tx contains a wrong message type
 - [#1953](https://github.com/babylonlabs-io/babylon/pull/1953) fix: refresh commission of active FPs in voting power distribution cache prior to reward distribution
