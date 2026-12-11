@@ -13,6 +13,48 @@ import (
 	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
 )
 
+func TestMsgUpdateParamsCostakingSunsetGuard(t *testing.T) {
+	t.Parallel()
+	k, ctrl, ctx := testkeeper.CostakingKeeperWithMocks(t, nil)
+	defer ctrl.Finish()
+	ms := keeper.NewMsgServerImpl(*k)
+	// the historical and current rewards the ratio path ends and starts
+	_, err := k.GetCurrentRewardsInitialized(ctx)
+	require.NoError(t, err)
+	require.NoError(t, k.SetCurrentRewards(ctx, types.CurrentRewards{TotalScore: math.OneInt(), Period: 1}))
+	update := func(p types.Params) error {
+		_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: appparams.AccGov.String(), Params: p})
+		return err
+	}
+	period := func() uint64 {
+		rwd, err := k.GetCurrentRewards(ctx)
+		require.NoError(t, err)
+		return rwd.Period
+	}
+
+	// one portion at zero can be raised again, both at zero is permanent
+	p := types.DefaultParams()
+	p.CostakingPortion = math.LegacyZeroDec()
+	require.NoError(t, update(p))
+	require.NoError(t, update(types.DefaultParams()))
+	sunset := p
+	sunset.ValidatorsPortion = math.LegacyZeroDec()
+	require.NoError(t, update(sunset))
+	periodBefore := period()
+	// refused before the ratio path advances the reward period
+	p = sunset
+	p.ValidatorsPortion = types.DefaultParams().ValidatorsPortion
+	p.ScoreRatioBtcByBaby = sunset.ScoreRatioBtcByBaby.AddRaw(1)
+	require.ErrorIs(t, update(p), types.ErrCostakingSunset)
+	require.Equal(t, periodBefore, period())
+	require.True(t, k.GetParams(ctx).ValidatorsPortion.IsZero())
+	// the ratio alone still changes and re-scores the co-stakers
+	p = sunset
+	p.ScoreRatioBtcByBaby = sunset.ScoreRatioBtcByBaby.AddRaw(1)
+	require.NoError(t, update(p))
+	require.Greater(t, period(), periodBefore)
+}
+
 func TestMsgUpdateParams(t *testing.T) {
 	t.Parallel()
 	tcs := []struct {

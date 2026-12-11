@@ -2,6 +2,7 @@ package tmanager
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -285,6 +286,32 @@ func CreateConsensusBlsKey(mnemonic, rootDir string) (*appsigner.ConsensusKey, e
 	}
 
 	filePV := GenCometKey(mnemonic, rootDir)
+	return &appsigner.ConsensusKey{
+		Comet: &filePV.Key,
+		Bls:   &bls.Key,
+	}, nil
+}
+
+// LoadConsensusKey loads the consensus keys that `babylond init` created when
+// the node was bootstrapped from a released image. Generating them again on
+// the host would replace files the container already resolved, which cached
+// filesystems such as virtiofs then fail to open.
+func LoadConsensusKey(rootDir string) (*appsigner.ConsensusKey, error) {
+	config := NodeConfig(rootDir)
+	filePV := privval.LoadFilePV(config.PrivValidatorKeyFile(), config.PrivValidatorStateFile())
+
+	blsPasswordFile := appsigner.DefaultBlsPasswordFile(rootDir)
+	if err := os.WriteFile(blsPasswordFile, []byte(BlsPwd), 0o400); err != nil {
+		return nil, fmt.Errorf("failed to write bls password file: %w", err)
+	}
+	bls, found, err := appsigner.TryLoadBlsFromFile(appsigner.DefaultBlsKeyFile(rootDir), blsPasswordFile)
+	if err != nil {
+		return nil, fmt.Errorf("failed to load bls key: %w", err)
+	}
+	if !found {
+		return nil, fmt.Errorf("no bls key in %s", rootDir)
+	}
+
 	return &appsigner.ConsensusKey{
 		Comet: &filePV.Key,
 		Bls:   &bls.Key,

@@ -37,6 +37,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## Unreleased
 
+### State Machine Breaking
+
+- [#2055](https://github.com/babylonlabs-io/babylon/pull/2055) feat(upgrade): v5 sunsets BTC staking on Babylon Genesis
+
 ### Improvements
 
 - [#2036](https://github.com/babylonlabs-io/babylon/pull/2036) fix(release): pin goreleaser-cross to Go 1.25 by digest (backport #2035)
@@ -81,6 +85,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - [#1923](https://github.com/babylonlabs-io/babylon/pull/1923) fix: add max bytes size for vote extension
 - [#1981](https://github.com/babylonlabs-io/babylon/pull/1981) fix: correctly link wasm IBC stack handler
 - [#2049](https://github.com/babylonlabs-io/babylon/pull/2049) fix(docker): bump runtime jq pin to 1.8.2-r0
+
+## v4.8.0
+
+### State breaking
+
+- [GHSA-wxpv-8vjm-hm7v](https://github.com/babylonlabs-io/babylon/security/advisories/GHSA-wxpv-8vjm-hm7v) fix: apply the CosmWasm, CometBFT, and Cosmos SDK security patches with the coordinated `v4.8` upgrade
 
 ## v4.7.0
 
