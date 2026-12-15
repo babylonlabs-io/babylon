@@ -239,17 +239,12 @@ endif
 test-e2e: build-docker-e2e test-e2e-cache
 
 test-e2e-cache:
-	$(MAKE) test-e2e-gov-resume-finality
 	$(MAKE) test-e2e-cache-btc-timestamping
-	$(MAKE) test-e2e-cache-btc-staking
 	$(MAKE) clean-e2e
-	$(MAKE) test-e2e-cache-btc-staking-pre-approval
 	$(MAKE) test-e2e-cache-ibc-transfer
 	$(MAKE) test-e2e-cache-upgrade-v2
 	$(MAKE) test-e2e-cache-epoching-spam-prevention
-	$(MAKE) test-e2e-cache-btc-stake-expansion
 	$(MAKE) test-e2e-cache-validator-jailing
-	$(MAKE) test-e2e-cache-costaking
 
 clean-e2e:
 	docker container rm -f $(shell docker container ls -a -q) || true
@@ -270,38 +265,14 @@ test-e2e-cache-btc-timestamping-phase-2-hermes:
 test-e2e-cache-btc-timestamping-phase-2-rly:
 	go test -run TestBTCTimestampingPhase2RlyTestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
 
-test-e2e-cache-btc-staking:
-	go test -run TestBTCStakingTestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
-
-test-e2e-cache-btc-rewards:
-	go test -run TestBTCRewardsDistribution -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
-
-test-e2e-gov-resume-finality:
-	go test -run TestGovResumeFinality -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
-
-test-e2e-cache-btc-staking-pre-approval:
-	go test -run TestBTCStakingPreApprovalTestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
-
 test-e2e-cache-ica:
 	go test -run TestICATestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
 
 test-e2e-cache-epoching-spam-prevention:
 	go test -run TestEpochingSpamPreventionTestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
 
-test-e2e-cache-upgrade-v4:
-	$(MAKE) -C contrib/images e2e-init-chain-rmi && \
-	export BABYLON_VERSION_BEFORE_UPGRADE=v2.3.0 && \
-	$(MAKE) -C contrib/images e2e-init-chain && \
-	go test -run TestSoftwareUpgradeV23To4TestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
-
-test-e2e-cache-btc-stake-expansion:
-	go test -run TestBTCStakeExpansionTestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
-
 test-e2e-cache-validator-jailing:
 	go test -run TestValidatorJailingTestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
-
-test-e2e-cache-costaking:
-	go test -run TestCostakingTestSuite -mod=readonly -timeout=60m -v $(PACKAGES_E2E) --tags=e2e
 
 test-sim-nondeterminism:
 	@echo "Running non-determinism test..."

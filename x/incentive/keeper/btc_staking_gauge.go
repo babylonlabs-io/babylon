@@ -92,12 +92,9 @@ func (k Keeper) RewardBTCStaking(ctx context.Context, height uint64, dc *ftypes.
 func (k Keeper) accumulateRewards(ctx context.Context, btcStakingReward, fpDirectRewards sdk.Coins) {
 	// update BTC staking gauge
 	height := uint64(sdk.UnwrapSDKContext(ctx).HeaderInfo().Height)
-	gauge := types.NewGauge(btcStakingReward...)
-	k.SetBTCStakingGauge(ctx, height, gauge)
-
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	// Emit events to track BTC staking rewards and FP direct rewards
 	if btcStakingReward.IsAllPositive() {
+		k.SetBTCStakingGauge(ctx, height, types.NewGauge(btcStakingReward...))
 		sdkCtx.EventManager().EmitEvent(sdk.NewEvent(
 			types.EventTypeBTCStakingReward,
 			sdk.NewAttribute(types.AttributeKeyAmount, btcStakingReward.String()),

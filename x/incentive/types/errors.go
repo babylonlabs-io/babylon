@@ -15,4 +15,5 @@ var (
 	ErrBTCDelegationRewardsTrackerNegativeAmount = errorsmod.Register(ModuleName, 1106, "BTC delegation rewards tracker has a negative amount of TotalActiveSat")
 	ErrFPCurrentRewardsTrackerNegativeAmount     = errorsmod.Register(ModuleName, 1107, "FP current rewards tracker has a negative amount of TotalActiveSat")
 	ErrInvalidAmount                             = errorsmod.Register(ModuleName, 1108, "invalid amount")
+	ErrBTCStakingSunset                          = errorsmod.Register(ModuleName, 1109, "BTC staking is sunset and its reward portions cannot be raised")
 )

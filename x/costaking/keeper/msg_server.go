@@ -32,6 +32,11 @@ func (ms MsgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	currentParams := ms.GetParams(ctx)
+	// both portions at zero is permanent
+	if currentParams.CostakingPortion.IsZero() && currentParams.ValidatorsPortion.IsZero() &&
+		(req.Params.CostakingPortion.IsPositive() || req.Params.ValidatorsPortion.IsPositive()) {
+		return nil, types.ErrCostakingSunset.Wrap("reward portions cannot be raised from zero")
+	}
 	if !req.Params.ScoreRatioBtcByBaby.Equal(currentParams.ScoreRatioBtcByBaby) {
 		// if the score ratio continues the same, no need to iterate over all costakers
 		err := ms.UpdateAllCostakersScore(ctx, req.Params.ScoreRatioBtcByBaby)

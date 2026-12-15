@@ -55,13 +55,13 @@ func TestGenesisState_Validate(t *testing.T) {
 				},
 			},
 			valid:  false,
-			errMsg: "max finality providers must be positive",
+			errMsg: "signed blocks window must be positive",
 		},
 		{
 			desc:     "invalid genesis state - empty",
 			genState: &types.GenesisState{},
 			valid:    false,
-			errMsg:   "max finality providers must be positive",
+			errMsg:   "signed blocks window must be positive",
 		},
 		{
 			desc: "invalid genesis state - duplicate block",

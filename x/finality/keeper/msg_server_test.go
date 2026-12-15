@@ -495,6 +495,151 @@ func TestDoNotPanicOnNilProof(t *testing.T) {
 	require.Error(t, err)
 }
 
+func TestUpdateParamsFinalitySunsetGuard(t *testing.T) {
+	fKeeper, ms, ctx := setupMsgServer(t)
+	authority := appparams.AccGov.String()
+
+	// before the sunset every change passes
+	live := types.DefaultParams()
+	live.FinalityActivationHeight = 100
+	require.NoError(t, fKeeper.SetParams(ctx, live))
+
+	p := live
+	p.MaxActiveFinalityProviders++
+	p.FinalityActivationHeight = 50
+	_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.NoError(t, err)
+
+	// sunset: no finality provider can be active
+	sunset := live
+	sunset.MaxActiveFinalityProviders = 0
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: sunset})
+	require.NoError(t, err)
+
+	// raising the maximum is rejected
+	p = sunset
+	p.MaxActiveFinalityProviders = 1
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.ErrorIs(t, err, types.ErrFinalitySunset)
+
+	// lowering the activation height is rejected
+	p = sunset
+	p.FinalityActivationHeight--
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.ErrorIs(t, err, types.ErrFinalitySunset)
+
+	// raising it is rejected too: a conflicting vote for an indexed pre-sunset
+	// height still slashes, and the activation height gates it
+	p = sunset
+	p.FinalityActivationHeight++
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.ErrorIs(t, err, types.ErrFinalitySunset)
+
+	// unrelated changes still pass
+	p = sunset
+	p.SignedBlocksWindow++
+	_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{Authority: authority, Params: p})
+	require.NoError(t, err)
+	require.Equal(t, p, fKeeper.GetParams(ctx))
+}
+
+// TestAddFinalitySigEvidenceAfterSunset: once the maximum is zero a vote for an
+// indexed pre-sunset height is still accepted while the block is not both
+// finalized and BTC-timestamped, and a conflicting vote slashes. The
+// activation height gates it, which is why the sunset freezes it.
+func TestAddFinalitySigEvidenceAfterSunset(t *testing.T) {
+	r := rand.New(rand.NewSource(time.Now().Unix()))
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	bsKeeper := types.NewMockBTCStakingKeeper(ctrl)
+	cKeeper := types.NewMockCheckpointingKeeper(ctrl)
+	iKeeper := types.NewMockIncentiveKeeper(ctrl)
+	iKeeper.EXPECT().IndexRefundableMsg(gomock.Any(), gomock.Any()).AnyTimes()
+	fKeeper, ctx := keepertest.FinalityKeeper(t, bsKeeper, iKeeper, cKeeper, nil)
+	ms := keeper.NewMsgServerImpl(*fKeeper)
+
+	btcSK, btcPK, err := datagen.GenRandomBTCKeyPair(r)
+	require.NoError(t, err)
+	fp, err := datagen.GenRandomFinalityProviderWithBTCSK(r, btcSK)
+	require.NoError(t, err)
+	fpBTCPK := bbn.NewBIP340PubKeyFromBTCPK(btcPK)
+	fpBTCPKBytes := fpBTCPK.MustMarshal()
+	bsKeeper.EXPECT().HasFinalityProvider(gomock.Any(), gomock.Eq(fpBTCPKBytes)).Return(true).AnyTimes()
+	bsKeeper.EXPECT().IsFinalityProviderDeleted(gomock.Any(), gomock.Any()).Return(false).AnyTimes()
+	bsKeeper.EXPECT().GetFinalityProvider(gomock.Any(), gomock.Eq(fpBTCPKBytes)).Return(fp, nil).AnyTimes()
+	bsKeeper.EXPECT().UpdateFinalityProvider(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	// the randomness commitment and the block's epoch are BTC-timestamped
+	cKeeper.EXPECT().GetEpoch(gomock.Any()).Return(&epochingtypes.Epoch{EpochNumber: 1}).AnyTimes()
+	cKeeper.EXPECT().GetEpochByHeight(gomock.Any(), gomock.Any()).Return(uint64(1)).AnyTimes()
+	cKeeper.EXPECT().GetLastFinalizedEpoch(gomock.Any()).Return(uint64(2)).AnyTimes()
+
+	// before the sunset: randomness committed, the block indexed, the FP had power
+	startHeight := uint64(0)
+	randListInfo, msgCommitPubRandList, err := datagen.GenRandomMsgCommitPubRandList(r, btcSK, startHeight, 200)
+	require.NoError(t, err)
+	_, err = ms.CommitPubRandList(ctx, msgCommitPubRandList)
+	require.NoError(t, err)
+	blockHeight := uint64(10)
+	appHash := datagen.GenRandomByteArray(r, 32)
+	ctx = ctx.WithHeaderInfo(header.Info{Height: int64(blockHeight), AppHash: appHash})
+	fKeeper.IndexBlock(ctx)
+	fKeeper.SetVotingPower(ctx, fpBTCPKBytes, blockHeight, 1)
+
+	// the sunset, and the votes arrive after it
+	params := fKeeper.GetParams(ctx)
+	params.MaxActiveFinalityProviders = 0
+	require.NoError(t, fKeeper.SetParams(ctx, params))
+	ctx = ctx.WithHeaderInfo(header.Info{Height: int64(blockHeight) + 5})
+	signer := datagen.GenRandomAccount().Address
+	vote := func(hash []byte) error {
+		msg, err := datagen.NewMsgAddFinalitySig(signer, btcSK, startHeight, blockHeight, randListInfo, hash)
+		require.NoError(t, err)
+		_, err = ms.AddFinalitySig(ctx, msg)
+		return err
+	}
+
+	// the canonical vote is accepted, the conflicting one slashes
+	require.NoError(t, vote(appHash))
+	bsKeeper.EXPECT().SlashFinalityProvider(gomock.Any(), gomock.Eq(fpBTCPKBytes)).Return(nil).Times(1)
+	require.NoError(t, vote(datagen.GenRandomByteArray(r, 32)))
+	evidence, err := fKeeper.GetEvidence(ctx, fpBTCPK, blockHeight)
+	require.NoError(t, err)
+	require.NotNil(t, evidence.CanonicalFinalitySig)
+	require.NotNil(t, evidence.ForkFinalitySig)
+
+	// a finalized and BTC-timestamped block takes no more votes
+	block, err := fKeeper.GetBlock(ctx, blockHeight)
+	require.NoError(t, err)
+	block.Finalized = true
+	fKeeper.SetBlock(ctx, block)
+	require.ErrorIs(t, vote(appHash), types.ErrSigHeightOutdated)
+
+	// and nothing below the activation height is looked at
+	block.Finalized = false
+	fKeeper.SetBlock(ctx, block)
+	params.FinalityActivationHeight = blockHeight + 1
+	require.NoError(t, fKeeper.SetParams(ctx, params))
+	require.ErrorIs(t, vote(appHash), types.ErrFinalityNotActivated)
+}
+
+func TestResumeFinalityProposalSunsetGuard(t *testing.T) {
+	r := rand.New(rand.NewSource(time.Now().Unix()))
+	fKeeper, ms, ctx := setupMsgServer(t)
+	sunset := types.DefaultParams()
+	sunset.MaxActiveFinalityProviders = 0
+	require.NoError(t, fKeeper.SetParams(ctx, sunset))
+
+	_, fpPK, err := datagen.GenRandomBTCKeyPair(r)
+	require.NoError(t, err)
+	_, err = ms.ResumeFinalityProposal(ctx, &types.MsgResumeFinalityProposal{
+		Authority:     appparams.AccGov.String(),
+		FpPksHex:      []string{bbn.NewBIP340PubKeyFromBTCPK(fpPK).MarshalHex()},
+		HaltingHeight: 1,
+	})
+	require.ErrorIs(t, err, types.ErrFinalitySunset)
+}
+
 func TestVerifyActivationHeight(t *testing.T) {
 	r := rand.New(rand.NewSource(time.Now().Unix()))
 	fKeeper, ctx := keepertest.FinalityKeeper(t, nil, nil, nil, nil)

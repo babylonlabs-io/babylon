@@ -36,6 +36,12 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 	}
 
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	// both portions at zero is permanent
+	cur := ms.GetParams(ctx)
+	if cur.BtcStakingPortion.IsZero() && cur.FpPortion.IsZero() &&
+		(req.Params.BtcStakingPortion.IsPositive() || req.Params.FpPortion.IsPositive()) {
+		return nil, types.ErrBTCStakingSunset.Wrap("reward portions cannot be raised from zero")
+	}
 	if err := ms.SetParams(ctx, req.Params); err != nil {
 		return nil, err
 	}

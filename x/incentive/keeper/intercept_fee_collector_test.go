@@ -63,6 +63,34 @@ func FuzzInterceptFeeCollector(f *testing.F) {
 	})
 }
 
+// TestInterceptFeeCollectorZeroPortions: once both portions are zero no coin
+// leaves the fee collector and no gauge is stored, so the sunset does not add
+// an empty gauge per block
+func TestInterceptFeeCollectorZeroPortions(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+
+	bankKeeper := types.NewMockBankKeeper(ctrl)
+	bankKeeper.EXPECT().GetAllBalances(gomock.Any(), feeCollectorAcc.GetAddress()).Return(fees).Times(1)
+	accountKeeper := types.NewMockAccountKeeper(ctrl)
+	accountKeeper.EXPECT().GetModuleAccount(gomock.Any(), authtypes.FeeCollectorName).Return(feeCollectorAcc).Times(1)
+	epochingKeeper := types.NewMockEpochingKeeper(ctrl)
+
+	k, ctx := testkeeper.IncentiveKeeper(t, bankKeeper, accountKeeper, epochingKeeper, nil)
+	height := uint64(100)
+	ctx = datagen.WithCtxHeight(ctx, height)
+
+	params := k.GetParams(ctx)
+	params.BtcStakingPortion = sdkmath.LegacyZeroDec()
+	params.FpPortion = sdkmath.LegacyZeroDec()
+	require.NoError(t, k.SetParams(ctx, params))
+
+	// no SendCoinsFromModuleToModule is expected on the bank mock
+	k.HandleCoinsInFeeCollector(ctx)
+	require.Nil(t, k.GetBTCStakingGauge(ctx, height))
+	require.Nil(t, k.GetFPDirectGauge(ctx, height))
+}
+
 func TestInterceptFeeCollectorWithSmallAmount(t *testing.T) {
 	r := rand.New(rand.NewSource(time.Now().Unix()))
 

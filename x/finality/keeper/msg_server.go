@@ -38,6 +38,15 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 	}
 
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	cur := ms.GetParams(ctx)
+	if cur.MaxActiveFinalityProviders == 0 {
+		if req.Params.MaxActiveFinalityProviders != 0 {
+			return nil, types.ErrFinalitySunset.Wrap("max_active_finality_providers cannot be raised from zero")
+		}
+		if req.Params.FinalityActivationHeight != cur.FinalityActivationHeight {
+			return nil, types.ErrFinalitySunset.Wrapf("finality_activation_height cannot change from %d", cur.FinalityActivationHeight)
+		}
+	}
 	if err := ms.SetParams(ctx, req.Params); err != nil {
 		return nil, err
 	}
@@ -52,6 +61,9 @@ func (ms msgServer) ResumeFinalityProposal(goCtx context.Context, req *types.Msg
 	}
 
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	if ms.GetParams(ctx).MaxActiveFinalityProviders == 0 {
+		return nil, types.ErrFinalitySunset.Wrap("finality cannot be resumed")
+	}
 	if err := ms.HandleResumeFinalityProposal(ctx, req.FpPksHex, req.HaltingHeight); err != nil {
 		return nil, govtypes.ErrInvalidProposalMsg.Wrapf("failed to handle resume finality proposal: %v", err)
 	}
