@@ -7,7 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 type captureServer struct {

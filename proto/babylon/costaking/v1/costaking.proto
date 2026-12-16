@@ -4,7 +4,7 @@ package babylon.costaking.v1;
 import "gogoproto/gogo.proto";
 import "cosmos_proto/cosmos.proto";
 
-option go_package = "github.com/babylonlabs-io/babylon/v4/x/costaking/types";
+option go_package = "github.com/babylonlabs-io/babylon/v5/x/costaking/types";
 
 // Params defines the parameters for the module.
 message Params {

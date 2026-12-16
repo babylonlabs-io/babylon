@@ -8,10 +8,10 @@ import (
 	"github.com/btcsuite/btcd/chaincfg/chainhash"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 func (n *NodeConfig) QueryBTCStakingParams() *bstypes.Params {

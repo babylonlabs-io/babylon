@@ -5,7 +5,7 @@ import "gogoproto/gogo.proto";
 import "cosmos/base/v1beta1/coin.proto";
 import "cosmos_proto/cosmos.proto";
 
-option go_package = "github.com/babylonlabs-io/babylon/v4/x/costaking/types";
+option go_package = "github.com/babylonlabs-io/babylon/v5/x/costaking/types";
 
 // HistoricalRewards represents the cumulative rewards ratio of
 // the pool of costakers per score in that period. The period is ommited here

@@ -14,9 +14,9 @@ import (
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/configurer"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/configurer/chain"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/configurer"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/configurer/chain"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
 )
 
 type ValidatorJailingTestSuite struct {

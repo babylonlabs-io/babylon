@@ -12,14 +12,14 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/require"
 
-	v4_3 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_3"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	testutilkeeper "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btcctypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
-	btclctypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	btcstkkeeper "github.com/babylonlabs-io/babylon/v4/x/btcstaking/keeper"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	v4_3 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_3"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	testutilkeeper "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btcctypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
+	btclctypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	btcstkkeeper "github.com/babylonlabs-io/babylon/v5/x/btcstaking/keeper"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 // setup builds a minimal BTC staking keeper with mocked BTC light client and

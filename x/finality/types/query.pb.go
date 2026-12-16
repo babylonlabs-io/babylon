@@ -7,7 +7,7 @@ import (
 	context "context"
 	cosmossdk_io_math "cosmossdk.io/math"
 	fmt "fmt"
-	github_com_babylonlabs_io_babylon_v4_types "github.com/babylonlabs-io/babylon/v4/types"
+	github_com_babylonlabs_io_babylon_v5_types "github.com/babylonlabs-io/babylon/v5/types"
 	_ "github.com/cosmos/cosmos-proto"
 	query "github.com/cosmos/cosmos-sdk/types/query"
 	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
@@ -441,7 +441,7 @@ func (m *QueryActiveFinalityProvidersAtHeightRequest) GetPagination() *query.Pag
 type ActiveFinalityProvidersAtHeightResponse struct {
 	// btc_pk is the Bitcoin secp256k1 PK of thisfinality provider
 	// the PK follows encoding in BIP-340 spec
-	BtcPkHex *github_com_babylonlabs_io_babylon_v4_types.BIP340PubKey `protobuf:"bytes,1,opt,name=btc_pk_hex,json=btcPkHex,proto3,customtype=github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" json:"btc_pk_hex,omitempty"`
+	BtcPkHex *github_com_babylonlabs_io_babylon_v5_types.BIP340PubKey `protobuf:"bytes,1,opt,name=btc_pk_hex,json=btcPkHex,proto3,customtype=github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" json:"btc_pk_hex,omitempty"`
 	// height is the queried Babylon height
 	Height uint64 `protobuf:"varint,2,opt,name=height,proto3" json:"height,omitempty"`
 	// voting_power is the voting power of this finality provider at the given height
@@ -741,7 +741,7 @@ func (m *QueryListPublicRandomnessRequest) GetPagination() *query.PageRequest {
 type QueryListPublicRandomnessResponse struct {
 	// pub_rand_map is the map where the key is the height and the value
 	// is the public randomness at this height for the given finality provider
-	PubRandMap map[uint64]*github_com_babylonlabs_io_babylon_v4_types.SchnorrPubRand `protobuf:"bytes,1,rep,name=pub_rand_map,json=pubRandMap,proto3,customtype=github.com/babylonlabs-io/babylon/v4/types.SchnorrPubRand" json:"pub_rand_map,omitempty" protobuf_key:"varint,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
+	PubRandMap map[uint64]*github_com_babylonlabs_io_babylon_v5_types.SchnorrPubRand `protobuf:"bytes,1,rep,name=pub_rand_map,json=pubRandMap,proto3,customtype=github.com/babylonlabs-io/babylon/v5/types.SchnorrPubRand" json:"pub_rand_map,omitempty" protobuf_key:"varint,1,opt,name=key,proto3" protobuf_val:"bytes,2,opt,name=value,proto3"`
 	// pagination defines the pagination in the response.
 	Pagination *query.PageResponse `protobuf:"bytes,2,opt,name=pagination,proto3" json:"pagination,omitempty"`
 }
@@ -1221,7 +1221,7 @@ func (m *QueryVotesAtHeightRequest) GetHeight() uint64 {
 type QueryVotesAtHeightResponse struct {
 	// btc_pk is the Bitcoin secp256k1 PK of finality providers who have signed the block at given height.
 	// the PK follows encoding in BIP-340 spec
-	BtcPks []github_com_babylonlabs_io_babylon_v4_types.BIP340PubKey `protobuf:"bytes,1,rep,name=btc_pks,json=btcPks,proto3,customtype=github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" json:"btc_pks,omitempty"`
+	BtcPks []github_com_babylonlabs_io_babylon_v5_types.BIP340PubKey `protobuf:"bytes,1,rep,name=btc_pks,json=btcPks,proto3,customtype=github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" json:"btc_pks,omitempty"`
 }
 
 func (m *QueryVotesAtHeightResponse) Reset()         { *m = QueryVotesAtHeightResponse{} }
@@ -1313,7 +1313,7 @@ type EvidenceResponse struct {
 	// block_height is the height of the conflicting blocks
 	BlockHeight uint64 `protobuf:"varint,2,opt,name=block_height,json=blockHeight,proto3" json:"block_height,omitempty"`
 	// pub_rand is the public randomness the finality provider has committed to
-	PubRand *github_com_babylonlabs_io_babylon_v4_types.SchnorrPubRand `protobuf:"bytes,3,opt,name=pub_rand,json=pubRand,proto3,customtype=github.com/babylonlabs-io/babylon/v4/types.SchnorrPubRand" json:"pub_rand,omitempty"`
+	PubRand *github_com_babylonlabs_io_babylon_v5_types.SchnorrPubRand `protobuf:"bytes,3,opt,name=pub_rand,json=pubRand,proto3,customtype=github.com/babylonlabs-io/babylon/v5/types.SchnorrPubRand" json:"pub_rand,omitempty"`
 	// canonical_app_hash is the AppHash of the canonical block
 	CanonicalAppHash []byte `protobuf:"bytes,4,opt,name=canonical_app_hash,json=canonicalAppHash,proto3" json:"canonical_app_hash,omitempty"`
 	// fork_app_hash is the AppHash of the fork block
@@ -1322,10 +1322,10 @@ type EvidenceResponse struct {
 	// where finality signature is an EOTS signature, i.e.,
 	// the `s` in a Schnorr signature `(r, s)`
 	// `r` is the public randomness that is already committed by the finality provider
-	CanonicalFinalitySig *github_com_babylonlabs_io_babylon_v4_types.SchnorrEOTSSig `protobuf:"bytes,6,opt,name=canonical_finality_sig,json=canonicalFinalitySig,proto3,customtype=github.com/babylonlabs-io/babylon/v4/types.SchnorrEOTSSig" json:"canonical_finality_sig,omitempty"`
+	CanonicalFinalitySig *github_com_babylonlabs_io_babylon_v5_types.SchnorrEOTSSig `protobuf:"bytes,6,opt,name=canonical_finality_sig,json=canonicalFinalitySig,proto3,customtype=github.com/babylonlabs-io/babylon/v5/types.SchnorrEOTSSig" json:"canonical_finality_sig,omitempty"`
 	// fork_finality_sig is the finality signature to the fork block
 	// where finality signature is an EOTS signature
-	ForkFinalitySig *github_com_babylonlabs_io_babylon_v4_types.SchnorrEOTSSig `protobuf:"bytes,7,opt,name=fork_finality_sig,json=forkFinalitySig,proto3,customtype=github.com/babylonlabs-io/babylon/v4/types.SchnorrEOTSSig" json:"fork_finality_sig,omitempty"`
+	ForkFinalitySig *github_com_babylonlabs_io_babylon_v5_types.SchnorrEOTSSig `protobuf:"bytes,7,opt,name=fork_finality_sig,json=forkFinalitySig,proto3,customtype=github.com/babylonlabs-io/babylon/v5/types.SchnorrEOTSSig" json:"fork_finality_sig,omitempty"`
 }
 
 func (m *EvidenceResponse) Reset()         { *m = EvidenceResponse{} }
@@ -2046,7 +2046,7 @@ func init() {
 	proto.RegisterType((*QueryActivatedHeightResponse)(nil), "babylon.finality.v1.QueryActivatedHeightResponse")
 	proto.RegisterType((*QueryListPublicRandomnessRequest)(nil), "babylon.finality.v1.QueryListPublicRandomnessRequest")
 	proto.RegisterType((*QueryListPublicRandomnessResponse)(nil), "babylon.finality.v1.QueryListPublicRandomnessResponse")
-	proto.RegisterMapType((map[uint64]*github_com_babylonlabs_io_babylon_v4_types.SchnorrPubRand)(nil), "babylon.finality.v1.QueryListPublicRandomnessResponse.PubRandMapEntry")
+	proto.RegisterMapType((map[uint64]*github_com_babylonlabs_io_babylon_v5_types.SchnorrPubRand)(nil), "babylon.finality.v1.QueryListPublicRandomnessResponse.PubRandMapEntry")
 	proto.RegisterType((*PubRandCommitResponse)(nil), "babylon.finality.v1.PubRandCommitResponse")
 	proto.RegisterType((*QueryListPubRandCommitRequest)(nil), "babylon.finality.v1.QueryListPubRandCommitRequest")
 	proto.RegisterType((*QueryListPubRandCommitResponse)(nil), "babylon.finality.v1.QueryListPubRandCommitResponse")
@@ -2108,7 +2108,7 @@ var fileDescriptor_32bddab77af6fdae = []byte{
 	0xeb, 0x09, 0x11, 0x42, 0x6e, 0xd4, 0x27, 0x78, 0x5e, 0x89, 0xa8, 0x4f, 0xa4, 0xb5, 0xbc, 0x21,
 	0x64, 0x2a, 0x0d, 0x9c, 0xd2, 0x7f, 0x42, 0xb0, 0xd0, 0x15, 0x8a, 0x30, 0xfb, 0x63, 0x80, 0x66,
 	0x1f, 0xa6, 0xbe, 0xf5, 0xfc, 0x78, 0xee, 0xdd, 0x3c, 0x71, 0x0a, 0x95, 0x4c, 0x42, 0xb7, 0x4a,
-	0xb2, 0x08, 0xbc, 0xa2, 0x96, 0xa1, 0x2b, 0xc4, 0xf2, 0x3e, 0xe5, 0xea, 0x6d, 0xd9, 0x39, 0xb2,
+	0xb2, 0x08, 0xbc, 0xa2, 0x96, 0xa1, 0x2b, 0xc4, 0xf2, 0x3e, 0xe5, 0xea, 0x1d, 0xd9, 0x39, 0xb2,
 	0x0d, 0x9a, 0x48, 0x6d, 0xa7, 0x6f, 0xdd, 0xbe, 0x99, 0xae, 0x64, 0xbe, 0x6b, 0x1c, 0x29, 0xc3,
 	0x99, 0x2e, 0x61, 0xd3, 0xe2, 0xd1, 0xfe, 0x16, 0x8f, 0xe2, 0xdb, 0x30, 0x49, 0x8b, 0x1a, 0x2d,
 	0x18, 0x59, 0x55, 0x68, 0x53, 0x85, 0xa8, 0x0b, 0x8c, 0x78, 0x42, 0xec, 0xa6, 0xf8, 0x26, 0xb7,
@@ -2216,7 +2216,7 @@ var fileDescriptor_32bddab77af6fdae = []byte{
 	0x6b, 0x7a, 0xc1, 0xa8, 0xa5, 0x54, 0xea, 0xc9, 0xb3, 0x97, 0xb3, 0xe8, 0xab, 0x97, 0xb3, 0xe8,
 	0xc5, 0xcb, 0x59, 0xf4, 0xf9, 0xab, 0xd9, 0xbe, 0xaf, 0x5e, 0xcd, 0xf6, 0xfd, 0xf3, 0xd5, 0x6c,
 	0xdf, 0xd3, 0x3b, 0x3d, 0x0d, 0x7b, 0x0e, 0xeb, 0x3a, 0xd8, 0xdc, 0x27, 0x33, 0xc8, 0xfa, 0xea,
-	0x5b, 0xff, 0x0b, 0x00, 0x00, 0xff, 0xff, 0xed, 0x5c, 0x92, 0x6d, 0xf0, 0x20, 0x00, 0x00,
+	0x5b, 0xff, 0x0b, 0x00, 0x00, 0xff, 0xff, 0x53, 0xaf, 0x2c, 0x63, 0xf0, 0x20, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -5536,7 +5536,7 @@ func (m *ActiveFinalityProvidersAtHeightResponse) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			var v github_com_babylonlabs_io_babylon_v4_types.BIP340PubKey
+			var v github_com_babylonlabs_io_babylon_v5_types.BIP340PubKey
 			m.BtcPkHex = &v
 			if err := m.BtcPkHex.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
@@ -6094,10 +6094,10 @@ func (m *QueryListPublicRandomnessResponse) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if m.PubRandMap == nil {
-				m.PubRandMap = make(map[uint64]*github_com_babylonlabs_io_babylon_v4_types.SchnorrPubRand)
+				m.PubRandMap = make(map[uint64]*github_com_babylonlabs_io_babylon_v5_types.SchnorrPubRand)
 			}
 			var mapkey uint64
-			var mapvalue1 github_com_babylonlabs_io_babylon_v4_types.SchnorrPubRand
+			var mapvalue1 github_com_babylonlabs_io_babylon_v5_types.SchnorrPubRand
 			var mapvalue = &mapvalue1
 			for iNdEx < postIndex {
 				entryPreIndex := iNdEx
@@ -6178,7 +6178,7 @@ func (m *QueryListPublicRandomnessResponse) Unmarshal(dAtA []byte) error {
 					iNdEx += skippy
 				}
 			}
-			m.PubRandMap[mapkey] = ((*github_com_babylonlabs_io_babylon_v4_types.SchnorrPubRand)(mapvalue))
+			m.PubRandMap[mapkey] = ((*github_com_babylonlabs_io_babylon_v5_types.SchnorrPubRand)(mapvalue))
 			iNdEx = postIndex
 		case 2:
 			if wireType != 2 {
@@ -7185,7 +7185,7 @@ func (m *QueryVotesAtHeightResponse) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			var v github_com_babylonlabs_io_babylon_v4_types.BIP340PubKey
+			var v github_com_babylonlabs_io_babylon_v5_types.BIP340PubKey
 			m.BtcPks = append(m.BtcPks, v)
 			if err := m.BtcPks[len(m.BtcPks)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
@@ -7403,7 +7403,7 @@ func (m *EvidenceResponse) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			var v github_com_babylonlabs_io_babylon_v4_types.SchnorrPubRand
+			var v github_com_babylonlabs_io_babylon_v5_types.SchnorrPubRand
 			m.PubRand = &v
 			if err := m.PubRand.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
@@ -7506,7 +7506,7 @@ func (m *EvidenceResponse) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			var v github_com_babylonlabs_io_babylon_v4_types.SchnorrEOTSSig
+			var v github_com_babylonlabs_io_babylon_v5_types.SchnorrEOTSSig
 			m.CanonicalFinalitySig = &v
 			if err := m.CanonicalFinalitySig.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
@@ -7541,7 +7541,7 @@ func (m *EvidenceResponse) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			var v github_com_babylonlabs_io_babylon_v4_types.SchnorrEOTSSig
+			var v github_com_babylonlabs_io_babylon_v5_types.SchnorrEOTSSig
 			m.ForkFinalitySig = &v
 			if err := m.ForkFinalitySig.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err

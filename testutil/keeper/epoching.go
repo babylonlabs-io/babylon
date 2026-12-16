@@ -17,9 +17,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/x/epoching/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/x/epoching/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/epoching/types"
 
 	"github.com/stretchr/testify/require"
 )

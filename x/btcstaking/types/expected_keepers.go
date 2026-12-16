@@ -3,9 +3,9 @@ package types
 import (
 	"context"
 
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btcctypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
-	btclctypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btcctypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
+	btclctypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
 

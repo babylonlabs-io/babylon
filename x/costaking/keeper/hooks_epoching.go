@@ -6,11 +6,11 @@ import (
 	"sort"
 
 	"cosmossdk.io/math"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 )
 
 var _ epochingtypes.EpochingHooks = HookEpoching{}

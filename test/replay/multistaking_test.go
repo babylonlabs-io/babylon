@@ -3,7 +3,7 @@ package replay
 import (
 	"testing"
 
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
 )
 
 func (driver *BabylonAppDriver) SendAndVerifyNDelegations(

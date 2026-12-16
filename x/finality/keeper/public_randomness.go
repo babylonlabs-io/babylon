@@ -12,8 +12,8 @@ import (
 	"cosmossdk.io/store/prefix"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	"github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	"github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 /*

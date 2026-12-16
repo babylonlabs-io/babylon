@@ -20,17 +20,17 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	testutil "github.com/babylonlabs-io/babylon/v4/testutil/btcstaking-helper"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	testutilevents "github.com/babylonlabs-io/babylon/v4/testutil/events"
-	testhelper "github.com/babylonlabs-io/babylon/v4/testutil/helper"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btcctypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
-	btclctypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	testutil "github.com/babylonlabs-io/babylon/v5/testutil/btcstaking-helper"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	testutilevents "github.com/babylonlabs-io/babylon/v5/testutil/events"
+	testhelper "github.com/babylonlabs-io/babylon/v5/testutil/helper"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btcctypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
+	btclctypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 func FuzzMsgServer_UpdateParams(f *testing.F) {

@@ -7,8 +7,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 // TestSunsetBlockSettlesNothingThroughHooks: once the maximum is zero the

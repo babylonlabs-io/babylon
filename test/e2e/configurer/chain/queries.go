@@ -29,13 +29,13 @@ import (
 	icacontrollertypes "github.com/cosmos/ibc-go/v10/modules/apps/27-interchain-accounts/controller/types"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
-	blc "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	ct "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
-	costaking "github.com/babylonlabs-io/babylon/v4/x/costaking/types"
-	etypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
-	minttypes "github.com/babylonlabs-io/babylon/v4/x/mint/types"
-	mtypes "github.com/babylonlabs-io/babylon/v4/x/monitor/types"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
+	blc "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	ct "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
+	costaking "github.com/babylonlabs-io/babylon/v5/x/costaking/types"
+	etypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
+	minttypes "github.com/babylonlabs-io/babylon/v5/x/mint/types"
+	mtypes "github.com/babylonlabs-io/babylon/v5/x/monitor/types"
 )
 
 func (n *NodeConfig) QueryGRPCGateway(path string, queryParams url.Values) ([]byte, error) {

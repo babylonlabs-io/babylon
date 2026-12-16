@@ -22,8 +22,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	sdkmath "cosmossdk.io/math"
-	appsigner "github.com/babylonlabs-io/babylon/v4/app/signer"
-	tkeeper "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
+	appsigner "github.com/babylonlabs-io/babylon/v5/app/signer"
+	tkeeper "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
 	cmtconfig "github.com/cometbft/cometbft/config"
 	"github.com/cometbft/cometbft/p2p"
 	rpchttp "github.com/cometbft/cometbft/rpc/client/http"
@@ -41,16 +41,16 @@ import (
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	stktypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
-	bbnapp "github.com/babylonlabs-io/babylon/v4/app"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/cmd/babylond/cmd"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	blc "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	checkpointingtypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	bbnapp "github.com/babylonlabs-io/babylon/v5/app"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/cmd/babylond/cmd"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	blc "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	checkpointingtypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 const (

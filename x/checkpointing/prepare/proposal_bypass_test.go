@@ -10,10 +10,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/mempool"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/app"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/x/checkpointing/prepare"
-	ckpttypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
+	"github.com/babylonlabs-io/babylon/v5/app"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/x/checkpointing/prepare"
+	ckpttypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
 )
 
 func setupProposalHandler(t *testing.T, tempApp *app.BabylonApp) *prepare.ProposalHandler {

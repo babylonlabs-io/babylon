@@ -5,7 +5,7 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 var _ ftypes.FinalityHooks = Hooks{}
