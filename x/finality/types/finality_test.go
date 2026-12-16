@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	bbntypes "github.com/babylonlabs-io/babylon/v4/types"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	"github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	bbntypes "github.com/babylonlabs-io/babylon/v5/types"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/x/finality/types"
 
 	"github.com/stretchr/testify/require"
 )

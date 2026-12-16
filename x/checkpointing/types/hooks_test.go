@@ -11,8 +11,8 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	"github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	"github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
 )
 
 type mockCheckpointingHook struct {

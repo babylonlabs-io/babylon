@@ -7,16 +7,16 @@ import (
 	"time"
 
 	"cosmossdk.io/math"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/btcstaking"
-	txformat "github.com/babylonlabs-io/babylon/v4/btctxformatter"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	tkeeper "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btccheckpointtypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
-	checkpointingtypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/btcstaking"
+	txformat "github.com/babylonlabs-io/babylon/v5/btctxformatter"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	tkeeper "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btccheckpointtypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
+	checkpointingtypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcd/txscript"
@@ -33,7 +33,7 @@ import (
 	tokenfactorytypes "github.com/strangelove-ventures/tokenfactory/x/tokenfactory/types"
 	"github.com/stretchr/testify/require"
 
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 // SendIBCTransfer creates and submits an IBC transfer transaction

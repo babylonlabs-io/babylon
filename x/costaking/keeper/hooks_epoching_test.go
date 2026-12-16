@@ -8,9 +8,9 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	tmocks "github.com/babylonlabs-io/babylon/v4/testutil/mocks"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	tmocks "github.com/babylonlabs-io/babylon/v5/testutil/mocks"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 )

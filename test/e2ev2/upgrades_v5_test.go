@@ -15,17 +15,17 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
 	"github.com/stretchr/testify/require"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	v5 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v5"
-	"github.com/babylonlabs-io/babylon/v4/crypto/eots"
-	"github.com/babylonlabs-io/babylon/v4/test/e2ev2/tmanager"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	ckpttypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
-	minttypes "github.com/babylonlabs-io/babylon/v4/x/mint/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	v5 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v5"
+	"github.com/babylonlabs-io/babylon/v5/crypto/eots"
+	"github.com/babylonlabs-io/babylon/v5/test/e2ev2/tmanager"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	ckpttypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
+	minttypes "github.com/babylonlabs-io/babylon/v5/x/mint/types"
 )
 
 // TestBTCStakingSunsetUpgrade runs the whole BTC staking sunset as one software

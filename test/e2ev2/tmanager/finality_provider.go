@@ -2,10 +2,10 @@ package tmanager
 
 import (
 	"cosmossdk.io/math"
-	"github.com/babylonlabs-io/babylon/v4/crypto/eots"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/crypto/eots"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 	"github.com/btcsuite/btcd/btcec/v2"
 	crypto "github.com/cometbft/cometbft/proto/tendermint/crypto"
 	sdk "github.com/cosmos/cosmos-sdk/types"

@@ -5,8 +5,8 @@ import (
 
 	"cosmossdk.io/math"
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/test/e2ev2/tmanager"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/test/e2ev2/tmanager"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	channeltypes "github.com/cosmos/ibc-go/v10/modules/core/04-channel/types"
 	"github.com/stretchr/testify/require"

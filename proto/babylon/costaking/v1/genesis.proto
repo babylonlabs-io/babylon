@@ -6,7 +6,7 @@ import "babylon/costaking/v1/costaking.proto";
 import "babylon/costaking/v1/rewards.proto";
 import "cosmos_proto/cosmos.proto";
 
-option go_package = "github.com/babylonlabs-io/babylon/v4/x/costaking/types";
+option go_package = "github.com/babylonlabs-io/babylon/v5/x/costaking/types";
 
 // GenesisState defines the costaking module's genesis state.
 message GenesisState {

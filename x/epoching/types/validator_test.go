@@ -5,8 +5,8 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
 	"github.com/stretchr/testify/require"
 )
 

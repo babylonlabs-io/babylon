@@ -5,9 +5,9 @@ import (
 
 	"github.com/boljen/go-bitmap"
 
-	txformat "github.com/babylonlabs-io/babylon/v4/btctxformatter"
-	"github.com/babylonlabs-io/babylon/v4/crypto/bls12381"
-	"github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
+	txformat "github.com/babylonlabs-io/babylon/v5/btctxformatter"
+	"github.com/babylonlabs-io/babylon/v5/crypto/bls12381"
+	"github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
 )
 
 const (

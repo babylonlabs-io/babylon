@@ -3,7 +3,7 @@ package datagen
 import (
 	"math/rand"
 
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 )
 
 func GenRandomCurrentRewards(r *rand.Rand) types.CurrentRewards {

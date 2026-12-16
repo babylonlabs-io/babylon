@@ -8,9 +8,9 @@ import (
 	"cosmossdk.io/math"
 	"github.com/stretchr/testify/require"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/x/mint/simulation"
-	"github.com/babylonlabs-io/babylon/v4/x/mint/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/x/mint/simulation"
+	"github.com/babylonlabs-io/babylon/v5/x/mint/types"
 	"github.com/cosmos/cosmos-sdk/types/kv"
 )
 

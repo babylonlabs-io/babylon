@@ -16,12 +16,12 @@ import (
 	genutiltypes "github.com/cosmos/cosmos-sdk/x/genutil/types"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/cmd/babylond/cmd/genhelpers"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	"github.com/babylonlabs-io/babylon/v4/testutil/helper"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btcctypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/cmd/babylond/cmd/genhelpers"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	"github.com/babylonlabs-io/babylon/v5/testutil/helper"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btcctypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 func FuzzCmdSetBtcDels(f *testing.F) {

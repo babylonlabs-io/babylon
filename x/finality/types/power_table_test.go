@@ -9,9 +9,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	types "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	types "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 var (

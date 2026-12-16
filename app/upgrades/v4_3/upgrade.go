@@ -9,10 +9,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 
-	"github.com/babylonlabs-io/babylon/v4/app/keepers"
-	"github.com/babylonlabs-io/babylon/v4/app/upgrades"
-	btcstkkeeper "github.com/babylonlabs-io/babylon/v4/x/btcstaking/keeper"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/app/keepers"
+	"github.com/babylonlabs-io/babylon/v5/app/upgrades"
+	btcstkkeeper "github.com/babylonlabs-io/babylon/v5/x/btcstaking/keeper"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 const (

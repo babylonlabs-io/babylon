@@ -12,11 +12,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/suite"
 
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/configurer"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/configurer/chain"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	etypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/configurer"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/configurer/chain"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	etypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
 	sdked25519 "github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"

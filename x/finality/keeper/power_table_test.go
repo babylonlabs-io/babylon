@@ -9,14 +9,14 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/require"
 
-	testutil "github.com/babylonlabs-io/babylon/v4/testutil/btcstaking-helper"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	keepertest "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btclctypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	testutil "github.com/babylonlabs-io/babylon/v5/testutil/btcstaking-helper"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	keepertest "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btclctypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 func FuzzVotingPowerTable(f *testing.F) {

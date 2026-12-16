@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/babylonlabs-io/babylon/v4/app"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/initialization"
-	btclighttypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
+	"github.com/babylonlabs-io/babylon/v5/app"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/initialization"
+	btclighttypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
 )
 
 func main() {

@@ -7,8 +7,8 @@ import (
 	upgradetypes "cosmossdk.io/x/upgrade/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 
-	"github.com/babylonlabs-io/babylon/v4/app/keepers"
-	"github.com/babylonlabs-io/babylon/v4/app/upgrades"
+	"github.com/babylonlabs-io/babylon/v5/app/keepers"
+	"github.com/babylonlabs-io/babylon/v5/app/upgrades"
 )
 
 const UpgradeName = "v4.6"

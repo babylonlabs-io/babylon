@@ -7,10 +7,10 @@ import (
 	"github.com/btcsuite/btcd/btcec/v2"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"github.com/babylonlabs-io/babylon/v4/crypto/eots"
-	"github.com/babylonlabs-io/babylon/v4/types"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/crypto/eots"
+	"github.com/babylonlabs-io/babylon/v5/types"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 // FinalityProviderState defines the possible states of a finality provider

@@ -21,13 +21,13 @@ import (
 	channeltypes "github.com/cosmos/ibc-go/v10/modules/core/04-channel/types"
 
 	wasmtypes "github.com/CosmWasm/wasmd/x/wasm/types"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	checkpointingtypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
-	costktypes "github.com/babylonlabs-io/babylon/v4/x/costaking/types"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	checkpointingtypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
+	costktypes "github.com/babylonlabs-io/babylon/v5/x/costaking/types"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
 )
 
 func (n *Node) GrpcConn(f func(conn *grpc.ClientConn)) {

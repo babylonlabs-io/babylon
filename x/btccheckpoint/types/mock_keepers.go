@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	txformat "github.com/babylonlabs-io/babylon/v4/btctxformatter"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
+	txformat "github.com/babylonlabs-io/babylon/v5/btctxformatter"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
 
