@@ -6,9 +6,9 @@ import (
 	"math/rand"
 	"time"
 
-	"github.com/babylonlabs-io/babylon/v4/btctxformatter"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btcctypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
+	"github.com/babylonlabs-io/babylon/v5/btctxformatter"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btcctypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
 	"github.com/btcsuite/btcd/blockchain"
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcd/chaincfg/chainhash"

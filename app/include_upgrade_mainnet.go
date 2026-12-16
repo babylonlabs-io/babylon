@@ -3,21 +3,21 @@
 package app
 
 import (
-	"github.com/babylonlabs-io/babylon/v4/app/upgrades"
-	"github.com/babylonlabs-io/babylon/v4/app/upgrades/v1_1"
-	v2 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v2"
-	v22 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v2_2"
-	v23 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v2_3"
-	v4 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4"
-	v41 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_1"
-	v42 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_2"
-	v43 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_3"
-	v44 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_4"
-	v45 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_5"
-	v46 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_6"
-	v47 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_7"
-	v48 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v4_8"
-	v5 "github.com/babylonlabs-io/babylon/v4/app/upgrades/v5"
+	"github.com/babylonlabs-io/babylon/v5/app/upgrades"
+	"github.com/babylonlabs-io/babylon/v5/app/upgrades/v1_1"
+	v2 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v2"
+	v22 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v2_2"
+	v23 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v2_3"
+	v4 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4"
+	v41 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_1"
+	v42 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_2"
+	v43 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_3"
+	v44 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_4"
+	v45 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_5"
+	v46 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_6"
+	v47 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_7"
+	v48 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_8"
+	v5 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v5"
 )
 
 var WhitelistedChannelsID = map[string]struct{}{

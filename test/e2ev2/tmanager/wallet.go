@@ -24,9 +24,9 @@ import (
 	authsigning "github.com/cosmos/cosmos-sdk/x/auth/signing"
 	"github.com/cosmos/go-bip39"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	appsigner "github.com/babylonlabs-io/babylon/v4/app/signer"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	appsigner "github.com/babylonlabs-io/babylon/v5/app/signer"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
 )
 
 const (

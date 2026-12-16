@@ -13,15 +13,15 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	testutil "github.com/babylonlabs-io/babylon/v4/testutil/btcstaking-helper"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	testkeeper "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btclctypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
-	"github.com/babylonlabs-io/babylon/v4/x/finality/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	testutil "github.com/babylonlabs-io/babylon/v5/testutil/btcstaking-helper"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	testkeeper "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btclctypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
+	"github.com/babylonlabs-io/babylon/v5/x/finality/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 func FuzzActivatedHeight(f *testing.F) {

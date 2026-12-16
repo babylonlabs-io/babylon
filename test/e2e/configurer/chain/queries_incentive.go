@@ -5,8 +5,8 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
-	incentivetypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
+	incentivetypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	grpctypes "github.com/cosmos/cosmos-sdk/types/grpc"
 )

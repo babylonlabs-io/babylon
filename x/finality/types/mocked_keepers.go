@@ -9,9 +9,9 @@ import (
 	reflect "reflect"
 
 	types "cosmossdk.io/store/types"
-	types0 "github.com/babylonlabs-io/babylon/v4/types"
-	types1 "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	types2 "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	types0 "github.com/babylonlabs-io/babylon/v5/types"
+	types1 "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	types2 "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
 	types3 "github.com/cosmos/cosmos-sdk/types"
 	gomock "github.com/golang/mock/gomock"
 )

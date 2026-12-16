@@ -3,11 +3,11 @@ package mint_test
 import (
 	"testing"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/testutil/helper"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
-	"github.com/babylonlabs-io/babylon/v4/x/mint/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/testutil/helper"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
+	"github.com/babylonlabs-io/babylon/v5/x/mint/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	dstrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
 	"github.com/stretchr/testify/require"

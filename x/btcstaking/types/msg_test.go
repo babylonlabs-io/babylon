@@ -8,9 +8,9 @@ import (
 
 	"cosmossdk.io/errors"
 	"cosmossdk.io/math"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	bbntypes "github.com/babylonlabs-io/babylon/v4/types"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	bbntypes "github.com/babylonlabs-io/babylon/v5/types"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 	"github.com/btcsuite/btcd/btcec/v2"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	stktypes "github.com/cosmos/cosmos-sdk/x/staking/types"

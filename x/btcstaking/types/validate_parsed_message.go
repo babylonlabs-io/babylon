@@ -6,8 +6,8 @@ import (
 
 	"github.com/btcsuite/btcd/chaincfg"
 
-	"github.com/babylonlabs-io/babylon/v4/btcstaking"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
+	"github.com/babylonlabs-io/babylon/v5/btcstaking"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
 )
 
 type ParamsValidationResult struct {

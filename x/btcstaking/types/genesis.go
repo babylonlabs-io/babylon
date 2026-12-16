@@ -8,8 +8,8 @@ import (
 	"slices"
 	"sort"
 
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	types "github.com/babylonlabs-io/babylon/v4/types"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	types "github.com/babylonlabs-io/babylon/v5/types"
 	"github.com/btcsuite/btcd/chaincfg/chainhash"
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"

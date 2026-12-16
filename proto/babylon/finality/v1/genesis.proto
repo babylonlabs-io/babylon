@@ -5,7 +5,7 @@ import "gogoproto/gogo.proto";
 import "babylon/finality/v1/params.proto";
 import "babylon/finality/v1/finality.proto";
 
-option go_package = "github.com/babylonlabs-io/babylon/v4/x/finality/types";
+option go_package = "github.com/babylonlabs-io/babylon/v5/x/finality/types";
 
 // GenesisState defines the finality module's genesis state.
 message GenesisState {
@@ -52,10 +52,10 @@ message VoteSig {
   // block_height is the height of the voted block.
   uint64 block_height = 1;
 	// fp_btc_pk is the BTC PK of the finality provider that casts this vote
-  bytes fp_btc_pk = 2 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" ];
+  bytes fp_btc_pk = 2 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" ];
 	// finality_sig is the finality signature to this block
 	// where finality signature is an EOTS signature, i.e.
-  bytes finality_sig = 3 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v4/types.SchnorrEOTSSig" ];
+  bytes finality_sig = 3 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v5/types.SchnorrEOTSSig" ];
 }
 
 // PublicRandomness the block height and public randomness that the finality
@@ -65,16 +65,16 @@ message PublicRandomness {
   // public randomness.
   uint64 block_height = 1;
   // fp_btc_pk is the BTC PK of the finality provider that casts this vote.
-  bytes fp_btc_pk = 2 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" ];
+  bytes fp_btc_pk = 2 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" ];
   // pub_rand is the public randomness the finality provider has committed to.
-  bytes pub_rand = 3 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v4/types.SchnorrPubRand" ];
+  bytes pub_rand = 3 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v5/types.SchnorrPubRand" ];
 }
 
 // PubRandCommitWithPK is the public randomness commitment with the finality
 // provider's BTC public key
 message PubRandCommitWithPK {
   // fp_btc_pk is the BTC PK of the finality provider that commits the public randomness
-  bytes fp_btc_pk = 1 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" ];
+  bytes fp_btc_pk = 1 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" ];
   // pub_rand_commit is the public randomness commitment
   PubRandCommit pub_rand_commit = 2;
 }
@@ -86,7 +86,7 @@ message PubRandCommitIdx {
   // randomness
   bytes fp_btc_pk = 1
       [ (gogoproto.customtype) =
-            "github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" ];
+            "github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" ];
   // index is the list of sorted start heights for public
   // randomness commitments
   PubRandCommitIndexValue index = 2;
@@ -96,7 +96,7 @@ message PubRandCommitIdx {
 // key.
 message SigningInfo {
   // fp_btc_pk is the BTC PK of the finality provider
-  bytes fp_btc_pk = 1 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" ];
+  bytes fp_btc_pk = 1 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" ];
   // fp_signing_info represents the signing info of this finality provider.
   FinalityProviderSigningInfo fp_signing_info = 2
       [ (gogoproto.nullable) = false ];
@@ -106,7 +106,7 @@ message SigningInfo {
 // BTC public key.
 message FinalityProviderMissedBlocks {
   // fp_btc_pk is the BTC PK of the finality provider
-  bytes fp_btc_pk = 1 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" ];
+  bytes fp_btc_pk = 1 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" ];
   // missed_blocks is an array of missed blocks by the finality provider.
   repeated MissedBlock missed_blocks = 2 [ (gogoproto.nullable) = false ];
 }
@@ -125,7 +125,7 @@ message VotingPowerFP {
   // block_height is the height of the block the voting power was stored.
   uint64 block_height = 1;
   // fp_btc_pk the finality provider btc public key.
-  bytes fp_btc_pk = 2 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v4/types.BIP340PubKey" ];
+  bytes fp_btc_pk = 2 [ (gogoproto.customtype) = "github.com/babylonlabs-io/babylon/v5/types.BIP340PubKey" ];
   // voting_power is the power of the finality provider at this specific block height.
   uint64 voting_power = 3;
 }

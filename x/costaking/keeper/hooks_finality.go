@@ -6,8 +6,8 @@ import (
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 var _ ftypes.FinalityHooks = HookFinality{}

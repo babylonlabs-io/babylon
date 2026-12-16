@@ -13,12 +13,12 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 
-	"github.com/babylonlabs-io/babylon/v4/app"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	"github.com/babylonlabs-io/babylon/v4/x/incentive/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/incentive/types"
-	minttypes "github.com/babylonlabs-io/babylon/v4/x/mint/types"
+	"github.com/babylonlabs-io/babylon/v5/app"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	"github.com/babylonlabs-io/babylon/v5/x/incentive/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/incentive/types"
+	minttypes "github.com/babylonlabs-io/babylon/v5/x/mint/types"
 
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"

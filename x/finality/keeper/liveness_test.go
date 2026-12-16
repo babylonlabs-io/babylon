@@ -9,15 +9,15 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/require"
 
-	babylonApp "github.com/babylonlabs-io/babylon/v4/app"
-	testutil "github.com/babylonlabs-io/babylon/v4/testutil/btcstaking-helper"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	keepertest "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	btclctypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	btcstakingkeeper "github.com/babylonlabs-io/babylon/v4/x/btcstaking/keeper"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	"github.com/babylonlabs-io/babylon/v4/x/finality/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	babylonApp "github.com/babylonlabs-io/babylon/v5/app"
+	testutil "github.com/babylonlabs-io/babylon/v5/testutil/btcstaking-helper"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	keepertest "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	btclctypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	btcstakingkeeper "github.com/babylonlabs-io/babylon/v5/x/btcstaking/keeper"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/x/finality/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 func FuzzHandleLiveness(f *testing.F) {

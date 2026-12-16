@@ -7,7 +7,7 @@ import "cosmos_proto/cosmos.proto";
 import "babylon/costaking/v1/costaking.proto";
 import "cosmos/base/v1beta1/coin.proto";
 
-option go_package = "github.com/babylonlabs-io/babylon/v4/x/costaking/types";
+option go_package = "github.com/babylonlabs-io/babylon/v5/x/costaking/types";
 
 // Query defines the gRPC querier service.
 service Query {

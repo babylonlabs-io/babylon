@@ -12,8 +12,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/app"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/initialization"
+	"github.com/babylonlabs-io/babylon/v5/app"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/initialization"
 )
 
 const forkHeight = 10

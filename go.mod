@@ -1,6 +1,6 @@
 go 1.26.10
 
-module github.com/babylonlabs-io/babylon/v4
+module github.com/babylonlabs-io/babylon/v5
 
 require (
 	github.com/CosmWasm/wasmd v0.60.11

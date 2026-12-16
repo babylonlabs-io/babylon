@@ -19,11 +19,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	bapp "github.com/babylonlabs-io/babylon/v4/app"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btclightclientk "github.com/babylonlabs-io/babylon/v4/x/btclightclient/keeper"
-	btclightclientt "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
+	bapp "github.com/babylonlabs-io/babylon/v5/app"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btclightclientk "github.com/babylonlabs-io/babylon/v5/x/btclightclient/keeper"
+	btclightclientt "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
 )
 
 type MockIncentiveKeeper struct{}

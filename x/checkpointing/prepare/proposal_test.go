@@ -31,16 +31,16 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/app/ante"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/crypto/bls12381"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	"github.com/babylonlabs-io/babylon/v4/testutil/helper"
-	"github.com/babylonlabs-io/babylon/v4/testutil/mocks"
-	"github.com/babylonlabs-io/babylon/v4/x/checkpointing/prepare"
-	checkpointingtypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
-	et "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/app/ante"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/crypto/bls12381"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	"github.com/babylonlabs-io/babylon/v5/testutil/helper"
+	"github.com/babylonlabs-io/babylon/v5/testutil/mocks"
+	"github.com/babylonlabs-io/babylon/v5/x/checkpointing/prepare"
+	checkpointingtypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
+	et "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 type TestValidator struct {

@@ -5,7 +5,7 @@ import (
 
 	"github.com/cosmos/cosmos-sdk/client"
 
-	costakingtypes "github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	costakingtypes "github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 )
 
 // QueryCostaking queries the Costaking module of the Babylon node according to the given function

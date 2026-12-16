@@ -6,9 +6,9 @@ import (
 	storetypes "cosmossdk.io/store/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	etypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	etypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
 )
 
 type BTCStakingKeeper interface {

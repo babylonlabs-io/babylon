@@ -13,10 +13,10 @@ import (
 	"time"
 
 	sdkmath "cosmossdk.io/math"
-	"github.com/babylonlabs-io/babylon/v4/btctxformatter"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btckckpttypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
-	ckpttypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
+	"github.com/babylonlabs-io/babylon/v5/btctxformatter"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btckckpttypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
+	ckpttypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
 
 	"cosmossdk.io/log"
 	"cosmossdk.io/math"
@@ -53,14 +53,14 @@ import (
 	"github.com/otiai10/copy"
 	"github.com/stretchr/testify/require"
 
-	babylonApp "github.com/babylonlabs-io/babylon/v4/app"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	appsigner "github.com/babylonlabs-io/babylon/v4/app/signer"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/initialization"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	btclighttypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	minttypes "github.com/babylonlabs-io/babylon/v4/x/mint/types"
+	babylonApp "github.com/babylonlabs-io/babylon/v5/app"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	appsigner "github.com/babylonlabs-io/babylon/v5/app/signer"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/initialization"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	btclighttypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	minttypes "github.com/babylonlabs-io/babylon/v5/x/mint/types"
 )
 
 var validatorConfig = &initialization.NodeConfig{

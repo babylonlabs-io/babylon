@@ -6,8 +6,8 @@ import (
 	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	bbntypes "github.com/babylonlabs-io/babylon/v4/types"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
+	bbntypes "github.com/babylonlabs-io/babylon/v5/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
 )
 
 func NewCostakerRewardsTrackerBasic(startPeriod uint64, totalScore sdkmath.Int) CostakerRewardsTracker {

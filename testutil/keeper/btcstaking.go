@@ -11,7 +11,7 @@ import (
 	"cosmossdk.io/store"
 	storemetrics "cosmossdk.io/store/metrics"
 	storetypes "cosmossdk.io/store/types"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
 	"github.com/btcsuite/btcd/chaincfg"
 	"github.com/btcsuite/btcd/chaincfg/chainhash"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
@@ -22,10 +22,10 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 func BTCStakingKeeperWithStore(

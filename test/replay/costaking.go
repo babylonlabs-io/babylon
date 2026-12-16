@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	sdkmath "cosmossdk.io/math"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
 	abcitypes "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	costktypes "github.com/babylonlabs-io/babylon/v4/x/costaking/types"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
-	minttypes "github.com/babylonlabs-io/babylon/v4/x/mint/types"
+	costktypes "github.com/babylonlabs-io/babylon/v5/x/costaking/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
+	minttypes "github.com/babylonlabs-io/babylon/v5/x/mint/types"
 )
 
 const (

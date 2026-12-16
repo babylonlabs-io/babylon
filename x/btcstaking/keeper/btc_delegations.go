@@ -13,10 +13,10 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	asig "github.com/babylonlabs-io/babylon/v4/crypto/schnorr-adaptor-signature"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btclctypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	asig "github.com/babylonlabs-io/babylon/v5/crypto/schnorr-adaptor-signature"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btclctypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 // CreateBTCDelegation creates a BTC delegation

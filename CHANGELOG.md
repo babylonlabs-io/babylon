@@ -37,6 +37,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## Unreleased
 
+### Improvements
+
+- [#2061](https://github.com/babylonlabs-io/babylon/pull/2061) chore: bump repository version to `v5` (backport #2060)
+
 ## v5.0.1
 
 ### State Machine Breaking
