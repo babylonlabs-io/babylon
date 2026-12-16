@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/configurer/chain"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/containers"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/initialization"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/configurer/chain"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/containers"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/initialization"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
 )
 
 type Configurer interface {

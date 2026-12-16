@@ -8,8 +8,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"github.com/babylonlabs-io/babylon/v4/btctxformatter"
-	"github.com/babylonlabs-io/babylon/v4/types"
+	"github.com/babylonlabs-io/babylon/v5/btctxformatter"
+	"github.com/babylonlabs-io/babylon/v5/types"
 )
 
 // RawCheckpointSubmission Semantically valid checkpoint submission with:

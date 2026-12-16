@@ -7,8 +7,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/telemetry"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 )
 
 func BeginBlocker(ctx context.Context, k keeper.Keeper) error {

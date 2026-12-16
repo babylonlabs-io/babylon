@@ -5,9 +5,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/test-go/testify/require"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
 	stktypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 

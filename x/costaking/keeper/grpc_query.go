@@ -8,7 +8,7 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 )
 
 var _ types.QueryServer = Keeper{}

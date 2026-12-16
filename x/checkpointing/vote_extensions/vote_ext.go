@@ -9,8 +9,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"github.com/babylonlabs-io/babylon/v4/x/checkpointing/keeper"
-	ckpttypes "github.com/babylonlabs-io/babylon/v4/x/checkpointing/types"
+	"github.com/babylonlabs-io/babylon/v5/x/checkpointing/keeper"
+	ckpttypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
 )
 
 // VoteExtensionHandler defines a BLS-based vote extension handlers for Babylon.

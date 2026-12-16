@@ -37,12 +37,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## Unreleased
 
-### State Machine Breaking
-
-- [#2055](https://github.com/babylonlabs-io/babylon/pull/2055) feat(upgrade): v5 sunsets BTC staking on Babylon Genesis
-
 ### Improvements
 
+- [#2060](https://github.com/babylonlabs-io/babylon/pull/2060) chore: bump repository version to `v5`
 - [#2036](https://github.com/babylonlabs-io/babylon/pull/2036) fix(release): pin goreleaser-cross to Go 1.25 by digest (backport #2035)
 - [#2019](https://github.com/babylonlabs-io/babylon/pull/2019) chore(deps): bump github.com/opencontainers/runc from 1.2.8 to 1.3.6
 - [#2017](https://github.com/babylonlabs-io/babylon/pull/2017) chore(deps): bump github.com/shamaton/msgpack/v2 from 2.2.0 to 2.4.1
@@ -84,6 +81,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 - [#1969](https://github.com/babylonlabs-io/babylon/pull/1969) fix: set v4.3 upgrade handler to run at second block of an epoch
 - [#1923](https://github.com/babylonlabs-io/babylon/pull/1923) fix: add max bytes size for vote extension
 - [#1981](https://github.com/babylonlabs-io/babylon/pull/1981) fix: correctly link wasm IBC stack handler
+
+## v5.0.1
+
+### State Machine Breaking
+
+- [#2055](https://github.com/babylonlabs-io/babylon/pull/2055) feat(upgrade): v5 sunsets BTC staking on Babylon Genesis
+
+### Bug Fixes
+
 - [#2049](https://github.com/babylonlabs-io/babylon/pull/2049) fix(docker): bump runtime jq pin to 1.8.2-r0
 
 ## v4.8.0

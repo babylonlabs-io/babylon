@@ -11,10 +11,10 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	keepertest "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	"github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	keepertest "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 func FuzzHandleRewarding(f *testing.F) {

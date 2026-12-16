@@ -16,9 +16,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/client/cli"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/client/cli"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 )
 
 var (

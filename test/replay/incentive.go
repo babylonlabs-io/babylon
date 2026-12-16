@@ -1,8 +1,8 @@
 package replay
 
 import (
-	ictvkeeper "github.com/babylonlabs-io/babylon/v4/x/incentive/keeper"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
+	ictvkeeper "github.com/babylonlabs-io/babylon/v5/x/incentive/keeper"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/test-go/testify/require"
 )

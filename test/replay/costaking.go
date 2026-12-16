@@ -8,17 +8,17 @@ import (
 	"testing"
 
 	sdkmath "cosmossdk.io/math"
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/testutil/coins"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/testutil/coins"
 	abcitypes "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	stktypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 
-	costktypes "github.com/babylonlabs-io/babylon/v4/x/costaking/types"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
-	minttypes "github.com/babylonlabs-io/babylon/v4/x/mint/types"
+	costktypes "github.com/babylonlabs-io/babylon/v5/x/costaking/types"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
+	minttypes "github.com/babylonlabs-io/babylon/v5/x/mint/types"
 )
 
 const (

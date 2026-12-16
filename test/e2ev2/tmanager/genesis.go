@@ -20,16 +20,16 @@ import (
 	ratelimiter "github.com/cosmos/ibc-apps/modules/rate-limiting/v10/types"
 	tokenfactorytypes "github.com/strangelove-ventures/tokenfactory/x/tokenfactory/types"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/test/e2e/util"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btccheckpointtypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
-	btclighttypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	costktypes "github.com/babylonlabs-io/babylon/v4/x/costaking/types"
-	epochingtypes "github.com/babylonlabs-io/babylon/v4/x/epoching/types"
-	finalitytypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
-	minttypes "github.com/babylonlabs-io/babylon/v4/x/mint/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/test/e2e/util"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btccheckpointtypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
+	btclighttypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	costktypes "github.com/babylonlabs-io/babylon/v5/x/costaking/types"
+	epochingtypes "github.com/babylonlabs-io/babylon/v5/x/epoching/types"
+	finalitytypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
+	minttypes "github.com/babylonlabs-io/babylon/v5/x/mint/types"
 )
 
 const (

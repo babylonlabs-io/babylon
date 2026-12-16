@@ -15,11 +15,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/btcstaking"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btcckpttypes "github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/btcstaking"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btcckpttypes "github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 // testStakingParams generates valid staking parameters with randomized

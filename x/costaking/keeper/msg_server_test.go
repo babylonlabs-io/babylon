@@ -7,10 +7,10 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	testkeeper "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	testkeeper "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 )
 
 func TestMsgUpdateParamsCostakingSunsetGuard(t *testing.T) {

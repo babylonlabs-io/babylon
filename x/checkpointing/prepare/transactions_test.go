@@ -7,7 +7,7 @@ import (
 	cmttypes "github.com/cometbft/cometbft/types"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/x/checkpointing/prepare"
+	"github.com/babylonlabs-io/babylon/v5/x/checkpointing/prepare"
 )
 
 func TestPrepareProposalTxs(t *testing.T) {

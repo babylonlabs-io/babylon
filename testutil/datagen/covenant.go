@@ -3,10 +3,10 @@ package datagen
 import (
 	"errors"
 
-	"github.com/babylonlabs-io/babylon/v4/btcstaking"
-	asig "github.com/babylonlabs-io/babylon/v4/crypto/schnorr-adaptor-signature"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/btcstaking"
+	asig "github.com/babylonlabs-io/babylon/v5/crypto/schnorr-adaptor-signature"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 	"github.com/btcsuite/btcd/btcec/v2"
 	"github.com/btcsuite/btcd/btcec/v2/schnorr"
 	"github.com/btcsuite/btcd/wire"

@@ -10,11 +10,11 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	"github.com/babylonlabs-io/babylon/v4/testutil/helper"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btclightclientt "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	"github.com/babylonlabs-io/babylon/v5/testutil/helper"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btclightclientt "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 func TestInitGenesis(t *testing.T) {

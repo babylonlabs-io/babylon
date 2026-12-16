@@ -3,8 +3,8 @@ package types_test
 import (
 	"testing"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/store"
-	"github.com/babylonlabs-io/babylon/v4/x/btccheckpoint/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/store"
+	"github.com/babylonlabs-io/babylon/v5/x/btccheckpoint/types"
 )
 
 func TestNoKeyCollision(t *testing.T) {

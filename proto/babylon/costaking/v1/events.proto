@@ -5,7 +5,7 @@ import "cosmos_proto/cosmos.proto";
 import "cosmos/base/v1beta1/coin.proto";
 import "gogoproto/gogo.proto";
 
-option go_package = "github.com/babylonlabs-io/babylon/v4/x/costaking/types";
+option go_package = "github.com/babylonlabs-io/babylon/v5/x/costaking/types";
 
 // EventCostakersAddRewards is the event emitted when new rewards are given to costakers.
 message EventCostakersAddRewards {

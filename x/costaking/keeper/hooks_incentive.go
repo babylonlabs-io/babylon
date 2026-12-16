@@ -5,7 +5,7 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
 )
 
 var _ ictvtypes.IncentiveHooks = HookIncentives{}

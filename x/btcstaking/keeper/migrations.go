@@ -1,7 +1,7 @@
 package keeper
 
 import (
-	v2 "github.com/babylonlabs-io/babylon/v4/x/btcstaking/migrations/v2"
+	v2 "github.com/babylonlabs-io/babylon/v5/x/btcstaking/migrations/v2"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
 

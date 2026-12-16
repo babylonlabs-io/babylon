@@ -13,10 +13,10 @@ import (
 	"github.com/cosmos/cosmos-sdk/runtime"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	btcstktypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
-	ftypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	btcstktypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
+	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 /* power distribution update */

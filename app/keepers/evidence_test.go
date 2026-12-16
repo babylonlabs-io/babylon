@@ -11,7 +11,7 @@ import (
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 
-	testhelper "github.com/babylonlabs-io/babylon/v4/testutil/helper"
+	testhelper "github.com/babylonlabs-io/babylon/v5/testutil/helper"
 )
 
 type evValidator struct {

@@ -10,9 +10,9 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/stretchr/testify/require"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	bstypes "github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 func checkTxReq(txBytes []byte) *abci.RequestCheckTx {

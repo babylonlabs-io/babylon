@@ -5,11 +5,11 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	keepertest "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/keeper"
-	v2 "github.com/babylonlabs-io/babylon/v4/x/btcstaking/migrations/v2"
-	"github.com/babylonlabs-io/babylon/v4/x/btcstaking/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	keepertest "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/keeper"
+	v2 "github.com/babylonlabs-io/babylon/v5/x/btcstaking/migrations/v2"
+	"github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 )
 
 func TestMigrateStore(t *testing.T) {

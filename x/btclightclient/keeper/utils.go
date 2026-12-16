@@ -1,7 +1,7 @@
 package keeper
 
 import (
-	"github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
+	"github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 )
 

@@ -3,9 +3,9 @@ package keeper_test
 import (
 	"testing"
 
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	testkeeper "github.com/babylonlabs-io/babylon/v4/testutil/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/incentive/types"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	testkeeper "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/incentive/types"
 	"github.com/stretchr/testify/require"
 )
 

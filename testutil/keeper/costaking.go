@@ -12,9 +12,9 @@ import (
 	"cosmossdk.io/store"
 	storemetrics "cosmossdk.io/store/metrics"
 	storetypes "cosmossdk.io/store/types"
-	tstore "github.com/babylonlabs-io/babylon/v4/testutil/store"
-	costakingkeeper "github.com/babylonlabs-io/babylon/v4/x/costaking/keeper"
-	costktypes "github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	tstore "github.com/babylonlabs-io/babylon/v5/testutil/store"
+	costakingkeeper "github.com/babylonlabs-io/babylon/v5/x/costaking/keeper"
+	costktypes "github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -25,9 +25,9 @@ import (
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/require"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/keeper"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/keeper"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
 )
 
 func CostakingKeeperWithStore(

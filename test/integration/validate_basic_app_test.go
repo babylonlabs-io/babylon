@@ -15,12 +15,12 @@ import (
 	sdksigning "github.com/cosmos/cosmos-sdk/types/tx/signing"
 	authsigning "github.com/cosmos/cosmos-sdk/x/auth/signing"
 
-	"github.com/babylonlabs-io/babylon/v4/app"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	testhelper "github.com/babylonlabs-io/babylon/v4/testutil/helper"
-	bbn "github.com/babylonlabs-io/babylon/v4/types"
-	btclightclienttypes "github.com/babylonlabs-io/babylon/v4/x/btclightclient/types"
-	finalitytypes "github.com/babylonlabs-io/babylon/v4/x/finality/types"
+	"github.com/babylonlabs-io/babylon/v5/app"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	testhelper "github.com/babylonlabs-io/babylon/v5/testutil/helper"
+	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btclightclienttypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
+	finalitytypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
 )
 
 // TestValidateBasic_AppIntegration tests ValidateBasic at baseapp level via CheckTx

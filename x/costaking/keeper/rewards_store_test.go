@@ -9,11 +9,11 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	appparams "github.com/babylonlabs-io/babylon/v4/app/params"
-	"github.com/babylonlabs-io/babylon/v4/testutil/datagen"
-	"github.com/babylonlabs-io/babylon/v4/testutil/store"
-	"github.com/babylonlabs-io/babylon/v4/x/costaking/types"
-	ictvtypes "github.com/babylonlabs-io/babylon/v4/x/incentive/types"
+	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
+	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	"github.com/babylonlabs-io/babylon/v5/testutil/store"
+	"github.com/babylonlabs-io/babylon/v5/x/costaking/types"
+	ictvtypes "github.com/babylonlabs-io/babylon/v5/x/incentive/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 )
 
