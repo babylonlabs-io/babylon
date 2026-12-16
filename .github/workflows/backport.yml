@@ -35,7 +35,7 @@ permissions: {}
 jobs:
   backport:
     name: Backport
-    runs-on: ubuntu-latest
+    runs-on: { group: static-egress-public, labels: [ubuntu-24.04-2core-static-public] }
     timeout-minutes: 10
     permissions:
       contents: write

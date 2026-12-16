@@ -33,7 +33,7 @@ concurrency:
 jobs:
   goreleaser:
     name: Create release with assets
-    runs-on: ubuntu-latest
+    runs-on: { group: static-egress-public, labels: [ubuntu-24.04-2core-static-public] }
     timeout-minutes: 60
     env:
       # Go 1.26.10 carries the x509 fix; keep in sync with scripts/makefile/release.mk.
