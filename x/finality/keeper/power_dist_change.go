@@ -48,7 +48,10 @@ func (k Keeper) UpdatePowerDist(ctx context.Context) {
 	// FP's address while x/costaking only counted those of active FPs, so a
 	// costaker could go negative. It still drains external lifecycle events.
 	if k.GetParams(ctx).MaxActiveFinalityProviders == 0 {
-		k.emitPowerDistEventsOnly(ctx, sdcCtx, dc, lastBTCTipHeight, btcTipHeight)
+		// Process the queue only to emit its external lifecycle events. The
+		// returned cache remains in memory, so no power or cache state is written.
+		newDc, state := k.ProcessAllPowerDistUpdateEvents(ctx, dc, lastBTCTipHeight, btcTipHeight)
+		k.HandleFPStateUpdates(ctx, state, dc, newDc, false)
 		return
 	}
 
@@ -70,31 +73,6 @@ func (k Keeper) UpdatePowerDist(ctx context.Context) {
 	k.HandleFPStateUpdates(ctx, state, dc, newDc, true)
 	// record metrics
 	k.recordMetrics(newDc)
-}
-
-// emitPowerDistEventsOnly preserves the external lifecycle-event contract after
-// the sunset without reconciling power, writing a cache, or invoking hooks.
-func (k Keeper) emitPowerDistEventsOnly(
-	ctx context.Context,
-	sdkCtx sdk.Context,
-	prevDc *ftypes.VotingPowerDistCache,
-	lastBTCTipHeight, btcTipHeight uint32,
-) {
-	state := ftypes.NewProcessingState()
-	state.FillByPrevVpDstCache(prevDc)
-	for btcHeight := lastBTCTipHeight; btcHeight <= btcTipHeight; btcHeight++ {
-		k.processEventsAtHeight(sdkCtx, btcHeight, state)
-	}
-
-	// These two functions emit the terminal delegation and finality-provider
-	// events before making only in-memory updates to state.
-	k.processExpiredEvents(ctx, sdkCtx, state)
-	processSlashedEvents(sdkCtx, state)
-
-	// Finality is off, so the current active set is empty. Comparing it with
-	// H-1's cache emits the normal INACTIVE transition at H; later blocks have
-	// no previous cache because the sunset never writes one.
-	k.HandleFPStateUpdates(ctx, state, prevDc, ftypes.NewVotingPowerDistCache(), false)
 }
 
 // RecordVotingPowerAndCache assigns voting power to each active finality provider

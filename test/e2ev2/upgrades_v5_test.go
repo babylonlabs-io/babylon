@@ -183,7 +183,9 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	// node with the released v5.0.1 binary. Its expiry path clears the queue
 	// without emitting an event; both nodes must nevertheless retain the same
 	// app state as the delegation expires below.
-	oldNodeStartHeight := restartNodeWithV501(t, tm, n)
+	oldNode := n
+	oldNodeStartHeight := restartNodeWithV501(t, tm, oldNode)
+	n = latestNode
 	requireBlockHasInactiveFinalityProviderEvents(t, latestNode, appliedAt, fp1.PublicKey.MarshalHex(), fp2.PublicKey.MarshalHex())
 
 	// =====================================================================
@@ -344,9 +346,9 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	expiryEventEndHeight := latestHeight(t, latestNode)
 	expiryEventHeight := requireBlocksHaveExpiredDelegationEvent(t, latestNode, expiryEventStartHeight, expiryEventEndHeight, del3Hash)
 	require.Greater(t, expiryEventHeight, oldNodeStartHeight, "expiry must be executed after the v5.0.1 node restarts")
-	requireNodeCaughtUp(t, n, expiryEventEndHeight)
-	requireBlocksLackExpiredDelegationEvent(t, n, expiryEventStartHeight, expiryEventEndHeight, del3Hash)
-	requireNodeAppHashMatchesCanonical(t, latestNode, n)
+	requireNodeCaughtUp(t, oldNode, expiryEventEndHeight)
+	requireBlocksLackExpiredDelegationEvent(t, oldNode, expiryEventStartHeight, expiryEventEndHeight, del3Hash)
+	requireNodeAppHashMatchesCanonical(t, latestNode, oldNode)
 	expired := n.QueryBTCDelegation(del3Hash)
 	require.Equal(t, "EXPIRED", expired.StatusDesc)
 	require.Nil(t, expired.UndelegationResponse.DelegatorUnbondingInfoResponse, "natural expiry must not create an undelegation record")
