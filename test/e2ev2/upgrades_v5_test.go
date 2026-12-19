@@ -1,18 +1,22 @@
 package e2e2
 
 import (
+	"bytes"
 	"context"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	sdkmath "cosmossdk.io/math"
 	upgradetypes "cosmossdk.io/x/upgrade/types"
+	abci "github.com/cometbft/cometbft/abci/types"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/query"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
+	"github.com/ory/dockertest/v3/docker"
 	"github.com/stretchr/testify/require"
 
 	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
@@ -20,7 +24,9 @@ import (
 	"github.com/babylonlabs-io/babylon/v5/crypto/eots"
 	"github.com/babylonlabs-io/babylon/v5/test/e2ev2/tmanager"
 	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
+	tkeeper "github.com/babylonlabs-io/babylon/v5/testutil/keeper"
 	bbn "github.com/babylonlabs-io/babylon/v5/types"
+	btclctypes "github.com/babylonlabs-io/babylon/v5/x/btclightclient/types"
 	bstypes "github.com/babylonlabs-io/babylon/v5/x/btcstaking/types"
 	ckpttypes "github.com/babylonlabs-io/babylon/v5/x/checkpointing/types"
 	ftypes "github.com/babylonlabs-io/babylon/v5/x/finality/types"
@@ -44,18 +50,22 @@ import (
 //   - inflation drops from 5.5% to 2%, the share that always went to BABY stakers
 //   - the routes that stay keep working: covenant signatures and an inclusion
 //     proof activate a delegation pending at H, an active delegation unbonds on
-//     Bitcoin and reports it, BTC staking, co-staking and FP rewards earned
-//     before the upgrade are withdrawn, and BTC checkpointing goes on
+//     Bitcoin and reports it, and a pre-upgrade active delegation naturally
+//     expires without power-distribution processing; BTC staking, co-staking
+//     and FP rewards earned before the upgrade are withdrawn, and BTC
+//     checkpointing goes on
 func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	// not parallel: two voting FPs and three delegations make this the heaviest
 	// chain in the package, and the full node it queries falls behind when it
 	// shares the runner with every other e2e chain
 	tm := tmanager.NewTmWithUpgrade(t, 0, "v4.8.0-testnet")
 	chainVal := tm.ChainValidator()
+	latestNode := chainVal.Node
 	n := tm.Chains[tmanager.CHAIN_ID_BABYLON].Nodes[0]
 
 	tm.Start()
 	chainVal.WaitUntilBlkHeight(3)
+	setBTCStakingTimingParams(t, n, chainVal)
 
 	// =====================================================================
 	// Wallets
@@ -89,7 +99,19 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	fp1PK := fp1.PublicKey.MustToBTCPK()
 	del1Resp, del1SK := n.CreateBtcDelegation(del1, fp1PK) // unbonds after the upgrade
 	n.CreateBtcDelegation(del2, fp1PK)
-	n.CreateBtcDelegation(del3, fp2.PublicKey.MustToBTCPK())
+	// del3 uses the short pre-upgrade test parameter value. It is active before
+	// H and naturally expires after H when the simulated BTC chain advances.
+	del3SK, _, err := datagen.GenRandomBTCKeyPair(n.Tm.R)
+	require.NoError(t, err)
+	del3Msg, del3Info := n.BuildSingleSigDelegationMsg(
+		del3, del3SK, fp2.PublicKey.MustToBTCPK(), int64(2*10e8),
+		uint16(n.QueryBtcStakingParams().MinStakingTimeBlocks),
+	)
+	n.CreateBTCDelegation(del3.KeyName, del3Msg)
+	n.WaitForNextBlock()
+	del3Resp := n.ActivateBtcDelegation(del3, del3Info.StakingTx.TxHash().String())
+	del3Hash := del3Info.StakingTx.TxHash().String()
+	del3ExpiryHeight := del3Resp.EndHeight - del3Resp.UnbondingTime
 	del1StakingTx, _, err := bbn.NewBTCTxFromHex(del1Resp.StakingTxHex)
 	require.NoError(t, err)
 	del1Hash := del1StakingTx.TxHash().String()
@@ -136,6 +158,10 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 	require.Equal(t, "0.055000000000000000", inflationBefore.String())
 	mintedPerSecBefore := mintedPerSecond(t, n, latestHeight(t, n)-1)
 	t.Logf("before upgrade: inflation %s, annual provisions %s, minted %.0f ubbn/s", inflationBefore, provisionsBefore, mintedPerSecBefore)
+	tipBeforeUpgrade, err := n.QueryTip()
+	require.NoError(t, err)
+	require.Less(t, tipBeforeUpgrade.Height, del3ExpiryHeight, "del3 must remain active through the upgrade")
+	require.Equal(t, "ACTIVE", n.QueryBTCDelegation(del3Hash).StatusDesc)
 	t.Logf("before upgrade: activated %d, last finalized %d, fp rewards %v", activatedHeight, finalizedBefore, rewardsBefore)
 
 	// =====================================================================
@@ -152,6 +178,13 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 
 	appliedAt := uint64(n.QueryAppliedPlan(v5.UpgradeName))
 	require.Equal(t, upgradeHeight, appliedAt)
+
+	// Keep the validator on the event-emitting binary, but restart the regular
+	// node with the released v5.0.1 binary. Its expiry path clears the queue
+	// without emitting an event; both nodes must nevertheless retain the same
+	// app state as the delegation expires below.
+	oldNodeStartHeight := restartNodeWithV501(t, tm, n)
+	requireBlockHasInactiveFinalityProviderEvents(t, latestNode, appliedAt, fp1.PublicKey.MarshalHex(), fp2.PublicKey.MarshalHex())
 
 	// =====================================================================
 	// What the handler left behind
@@ -299,7 +332,40 @@ func TestBTCStakingSunsetUpgrade(t *testing.T) {
 		t.Logf("%s %s withdrew %v", c.holder, addr, expected)
 	}
 
-	// 8. BTC checkpointing continues: every epoch sealed since the last one
+	// 8. del3 loses its BTC voting-power eligibility at EndHeight-UnbondingTime.
+	// The v5 finality BeginBlocker emits the expiration lifecycle event but
+	// does not recalculate the power distribution or invoke unbonding hooks.
+	require.Equal(t, "ACTIVE", n.QueryBTCDelegation(del3Hash).StatusDesc)
+	tipBeforeExpiry, err := n.QueryTip()
+	require.NoError(t, err)
+	require.Less(t, tipBeforeExpiry.Height, del3ExpiryHeight, "del3 must remain active until the test advances BTC")
+	expiryEventStartHeight := latestHeight(t, latestNode) + 1
+	advanceBTCTipTo(t, n, late, del3ExpiryHeight)
+	expiryEventEndHeight := latestHeight(t, latestNode)
+	expiryEventHeight := requireBlocksHaveExpiredDelegationEvent(t, latestNode, expiryEventStartHeight, expiryEventEndHeight, del3Hash)
+	require.Greater(t, expiryEventHeight, oldNodeStartHeight, "expiry must be executed after the v5.0.1 node restarts")
+	requireNodeCaughtUp(t, n, expiryEventEndHeight)
+	requireBlocksLackExpiredDelegationEvent(t, n, expiryEventStartHeight, expiryEventEndHeight, del3Hash)
+	requireNodeAppHashMatchesCanonical(t, latestNode, n)
+	expired := n.QueryBTCDelegation(del3Hash)
+	require.Equal(t, "EXPIRED", expired.StatusDesc)
+	require.Nil(t, expired.UndelegationResponse.DelegatorUnbondingInfoResponse, "natural expiry must not create an undelegation record")
+	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_ACTIVE), 2)
+	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_EXPIRED), 1)
+	tip = latestHeight(t, n)
+	require.Error(t, queryVotingPowerDist(n, tip), "natural expiry after v5 must not write a power-distribution cache")
+	require.Empty(t, queryActiveFpsAtHeight(t, n, tip), "natural expiry after v5 must not restore voting power")
+
+	// Advancing through the actual staking-output timelock changes nothing on
+	// Babylon: the staker spends that output directly on Bitcoin if desired.
+	advanceBTCTipTo(t, n, late, del3Resp.EndHeight)
+	require.Equal(t, "EXPIRED", n.QueryBTCDelegation(del3Hash).StatusDesc)
+	tip = latestHeight(t, n)
+	require.Error(t, queryVotingPowerDist(n, tip))
+	require.Empty(t, queryActiveFpsAtHeight(t, n, tip))
+	t.Logf("del3 expired at BTC height %d; staking-output timelock ended at %d", del3ExpiryHeight, del3Resp.EndHeight)
+
+	// 9. BTC checkpointing continues: every epoch sealed since the last one
 	//    finalized before the upgrade, the upgrade epoch included, is submitted
 	//    to Bitcoin in order and finalized
 	epochNow := n.QueryCurrentEpoch().CurrentEpoch
@@ -376,8 +442,119 @@ func tryVote(fp *tmanager.FinalityProvider, height uint64) bool {
 	return true
 }
 
+func requireBlocksHaveExpiredDelegationEvent(t *testing.T, n *tmanager.Node, firstHeight, lastHeight uint64, stakingTxHash string) uint64 {
+	matches := 0
+	var eventHeight uint64
+	for height := firstHeight; height <= lastHeight; height++ {
+		for _, event := range blockEvents(t, n, height) {
+			if event.Type != "babylon.btcstaking.v1.EventBTCDelegationExpired" {
+				continue
+			}
+			if eventAttribute(event, "staking_tx_hash") == stakingTxHash && eventAttribute(event, "new_state") == bstypes.BTCDelegationStatus_EXPIRED.String() {
+				matches++
+				eventHeight = height
+			}
+		}
+	}
+	require.Equal(t, 1, matches, "blocks %d-%d must emit exactly one EventBTCDelegationExpired for %s", firstHeight, lastHeight, stakingTxHash)
+	return eventHeight
+}
+
+func requireBlocksLackExpiredDelegationEvent(t *testing.T, n *tmanager.Node, firstHeight, lastHeight uint64, stakingTxHash string) {
+	for height := firstHeight; height <= lastHeight; height++ {
+		for _, event := range blockEvents(t, n, height) {
+			if event.Type != "babylon.btcstaking.v1.EventBTCDelegationExpired" {
+				continue
+			}
+			require.NotEqual(t, stakingTxHash, eventAttribute(event, "staking_tx_hash"), "node %s emitted EventBTCDelegationExpired at block %d", n.Name, height)
+		}
+	}
+}
+
+func requireBlockHasInactiveFinalityProviderEvents(t *testing.T, n *tmanager.Node, height uint64, fpPks ...string) {
+	inactiveFPs := make(map[string]bool, len(fpPks))
+	for _, event := range blockEvents(t, n, height) {
+		if event.Type != "babylon.btcstaking.v1.EventFinalityProviderStatusChange" {
+			continue
+		}
+		if eventAttribute(event, "new_state") == bstypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_INACTIVE.String() {
+			inactiveFPs[eventAttribute(event, "btc_pk")] = true
+		}
+	}
+	for _, fpPk := range fpPks {
+		require.True(t, inactiveFPs[fpPk], "block %d must emit an INACTIVE status event for FP %s", height, fpPk)
+	}
+}
+
+func eventAttribute(event abci.Event, key string) string {
+	for _, attribute := range event.Attributes {
+		if attribute.Key == key {
+			return strings.Trim(attribute.Value, "\"")
+		}
+	}
+	return ""
+}
+
+func blockEvents(t *testing.T, n *tmanager.Node, height uint64) []abci.Event {
+	h := int64(height)
+	results, err := n.RpcClient.BlockResults(context.Background(), &h)
+	require.NoError(t, err)
+	return results.FinalizeBlockEvents
+}
+
+func restartNodeWithV501(t *testing.T, tm *tmanager.TestManagerUpgrade, n *tmanager.Node) uint64 {
+	const (
+		repository = "babylonlabs/babylond"
+		tag        = "v5.0.1-testnet"
+	)
+	if !tmanager.ImageExistsLocally(repository + ":" + tag) {
+		require.NoError(t, tm.Pool.Client.PullImage(docker.PullImageOptions{Repository: repository, Tag: tag}, docker.AuthConfiguration{}))
+	}
+
+	resource := n.ContainerResource()
+	require.NoError(t, tm.Pool.Client.StopContainer(resource.Container.ID, 30))
+	require.NoError(t, n.RemoveResource())
+	n.Container.Repository = repository
+	n.Container.Tag = tag
+	n.Start()
+
+	var firstHeight uint64
+	require.Eventually(t, func() bool {
+		info, err := n.RpcClient.ABCIInfo(context.Background())
+		if err != nil || !n.IsChainRunning() {
+			return false
+		}
+		container, err := tm.Pool.Client.InspectContainer(n.ContainerResource().Container.ID)
+		if err != nil || !container.State.Running || container.Config == nil || container.Config.Image != n.Container.ImageName() {
+			return false
+		}
+		firstHeight = uint64(info.Response.LastBlockHeight) + 1
+		return true
+	}, 2*time.Minute, time.Second, "v5.0.1 node did not start and catch up")
+	return firstHeight
+}
+
+func requireNodeCaughtUp(t *testing.T, n *tmanager.Node, height uint64) {
+	require.Eventually(t, func() bool {
+		info, err := n.RpcClient.ABCIInfo(context.Background())
+		return err == nil && n.IsChainRunning() && uint64(info.Response.LastBlockHeight) >= height
+	}, 2*time.Minute, time.Second, "node %s did not execute block %d", n.Name, height)
+}
+
+func requireNodeAppHashMatchesCanonical(t *testing.T, canonical, n *tmanager.Node) {
+	require.Eventually(t, func() bool {
+		info, err := n.RpcClient.ABCIInfo(context.Background())
+		if err != nil || info.Response.LastBlockHeight == 0 || !n.IsChainRunning() {
+			return false
+		}
+		nextHeight := info.Response.LastBlockHeight + 1
+		block, err := canonical.RpcClient.Block(context.Background(), &nextHeight)
+		return err == nil && bytes.Equal(info.Response.LastBlockAppHash, block.Block.AppHash)
+	}, 2*time.Minute, time.Second, "node %s app hash diverged from %s", n.Name, canonical.Name)
+}
+
 // queryMint goes through abci_query and the gogoproto unmarshal because the
-// grpc codec cannot decode the mint module's bytes-typed LegacyDec fields
+// grpc codec cannot decode the mint module's bytes-typed LegacyDec fields.
 func queryMint(t *testing.T, n *tmanager.Node) (inflation, annualProvisions sdkmath.LegacyDec) {
 	abciQuery := func(path string, resp interface{ Unmarshal([]byte) error }) {
 		res, err := n.RpcClient.ABCIQuery(context.Background(), path, nil)
@@ -535,6 +712,85 @@ func queryActiveFpsAtHeight(t *testing.T, n *tmanager.Node, height uint64) []*ft
 	})
 	return resp.FinalityProviders
 }
+
+// advanceBTCTipTo inserts contiguous batches of simulated BTC headers, then
+// produces one Babylon block so finality sees the resulting BTC tip.
+func advanceBTCTipTo(t *testing.T, n *tmanager.Node, reporter *tmanager.WalletSender, target uint32) {
+	const (
+		maxHeadersPerTx = 5
+		headerGasLimit  = 5_000_000
+	)
+
+	tipResp, err := n.QueryTip()
+	require.NoError(t, err)
+	if tipResp.Height >= target {
+		return
+	}
+
+	tip, err := tkeeper.ParseBTCHeaderInfoResponseToInfo(tipResp)
+	require.NoError(t, err)
+	blocks := datagen.GenNEmptyBlocks(n.Tm.R, uint64(target-tipResp.Height), tip.Header.ToBlockHeader())
+	headers := make([]bbn.BTCHeaderBytes, len(blocks))
+	for i, block := range blocks {
+		headers[i] = bbn.NewBTCHeaderBytesFromBlockHeader(&block.Block.Header)
+	}
+
+	for start := 0; start < len(headers); start += maxHeadersPerTx {
+		end := min(start+maxHeadersPerTx, len(headers))
+		txHash, err := n.SubmitTx(reporter.SignMsgWithGas(headerGasLimit, &btclctypes.MsgInsertHeaders{
+			Signer:  reporter.Address.String(),
+			Headers: headers[start:end],
+		}))
+		require.NoError(t, err)
+		n.WaitUntilBtcHeight(tipResp.Height + uint32(end))
+		n.RequireTxSuccess(txHash)
+	}
+	n.WaitForNextBlock()
+}
+
+// setBTCStakingTimingParams shortens only the test chain's timing window
+// through v4.8 governance. It lets the E2E test reach natural expiration
+// without hundreds of light-client headers, while the delegation is still
+// genuinely created and activated before the v5 upgrade.
+func setBTCStakingTimingParams(t *testing.T, n *tmanager.Node, validator *tmanager.ValidatorNode) {
+	const (
+		minStakingTime = 150
+		unbondingTime  = 10
+	)
+
+	params := n.QueryBtcStakingParams()
+	params.MinStakingTimeBlocks = minStakingTime
+	params.UnbondingTimeBlocks = unbondingTime
+	params.BtcActivationHeight++
+	paramMsg := &bstypes.MsgUpdateParams{Authority: appparams.AccGov.String(), Params: *params}
+	anyMsg, err := codectypes.NewAnyWithValue(paramMsg)
+	require.NoError(t, err)
+	proposal := &govtypes.MsgSubmitProposal{
+		Messages:       []*codectypes.Any{anyMsg},
+		InitialDeposit: []sdk.Coin{sdk.NewCoin(appparams.DefaultBondDenom, sdkmath.NewInt(1_000000))},
+		Proposer:       validator.Wallet.Address.String(),
+		Title:          "shorten BTC staking timing for v5 expiry E2E test",
+		Summary:        "test setup",
+	}
+
+	validator.UpdateWalletAccSeqNumber(validator.Wallet.KeyName)
+	validator.SubmitProposal(validator.Wallet.KeyName, proposal)
+	validator.WaitForNextBlock()
+	proposals := validator.QueryProposals()
+	require.NotEmpty(t, proposals.Proposals)
+	validator.Vote(validator.Wallet.KeyName, proposals.Proposals[len(proposals.Proposals)-1].Id, govtypes.VoteOption_VOTE_OPTION_YES)
+	validator.WaitForNextBlock()
+	require.Eventually(t, func() bool {
+		updated := n.QueryBtcStakingParams()
+		return updated.MinStakingTimeBlocks == minStakingTime &&
+			updated.UnbondingTimeBlocks == unbondingTime &&
+			updated.BtcActivationHeight == params.BtcActivationHeight
+	}, time.Minute, time.Second, "BTC staking timing parameter update")
+	// The version takes effect at the next BTC height. Move the simulated tip
+	// there before building delegations with its shorter unbonding transaction.
+	n.InsertNewEmptyBtcHeader(n.Tm.R)
+}
+
 func queryBTCStakingGauge(n *tmanager.Node, height uint64) (sdk.Coins, error) {
 	var (
 		resp *ictvtypes.QueryBTCStakingGaugeResponse
