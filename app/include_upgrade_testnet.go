@@ -23,12 +23,14 @@ import (
 	v48 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4_8"
 	v4rc3 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v4rc3/testnet"
 	v5 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v5"
+	v5_0_2 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v5_0_2/testnet"
 )
 
 // init is used to include v1 upgrade testnet data
 // it is also used for e2e testing
 func init() {
 	Upgrades = []upgrades.Upgrade{
+		v5_0_2.Upgrade,
 		v5.Upgrade,
 		v48.Upgrade,
 		v47.Upgrade,

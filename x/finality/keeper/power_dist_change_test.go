@@ -2169,17 +2169,18 @@ func TestTwoBtcActivationEvents(t *testing.T) {
 	require.Equal(t, stakingValue1+stakingValue2, int64(fpDist.TotalBondedSat))
 }
 
-func TestUpdatePowerDistReturnsEarlyOnceSunset(t *testing.T) {
+func TestUpdatePowerDistEmitsLifecycleEventsOnceSunset(t *testing.T) {
 	r := rand.New(rand.NewSource(time.Now().UnixNano()))
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	btclcKeeper := btcstktypes.NewMockBTCLightClientKeeper(ctrl)
 	btccKeeper := btcstktypes.NewMockBtcCheckpointKeeper(ctrl)
-	h := testutil.NewHelper(t, btclcKeeper, btccKeeper, nil)
+	btcStakingStoreKey := storetypes.NewKVStoreKey(btcstktypes.StoreKey)
+	h := testutil.NewHelper(t, btclcKeeper, btccKeeper, btcStakingStoreKey)
 	fHooks := h.FinalityHooks.(*ftypes.MockFinalityHooks)
-	// the first delegation activates before the sunset; the second one lands at
-	// H, where nothing is processed anymore
+	// The first delegation activates before the sunset. The second, an
+	// expiration, and FP status changes land at H.
 	fHooks.EXPECT().AfterBtcDelegationActivated(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(1)
 	fHooks.EXPECT().AfterBtcDelegationUnbonded(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 	fHooks.EXPECT().AfterBbnFpEntersActiveSet(gomock.Any(), gomock.Any()).Times(1)
@@ -2191,7 +2192,7 @@ func TestUpdatePowerDistReturnsEarlyOnceSunset(t *testing.T) {
 
 	stakingValue := int64(2 * 10e8)
 	// the activation event is stored at the BTC tip height of the inclusion proof
-	activate := func(btcTipHeight uint32) {
+	activate := func(btcTipHeight uint32) string {
 		delSK, _, err := datagen.GenRandomBTCKeyPair(r)
 		h.NoError(err)
 		stakingTxHash, msgCreateBTCDel, actualDel, btcHeaderInfo, inclusionProof, _, err := h.CreateDelegationWithBtcBlockHeight(
@@ -2200,8 +2201,9 @@ func TestUpdatePowerDistReturnsEarlyOnceSunset(t *testing.T) {
 		h.NoError(err)
 		h.CreateCovenantSigs(r, covenantSKs, msgCreateBTCDel, actualDel, 10)
 		h.AddInclusionProof(stakingTxHash, btcHeaderInfo, inclusionProof, btcTipHeight)
+		return stakingTxHash
 	}
-	activate(30)
+	expiringStakingTxHash := activate(30)
 	activate(31)
 
 	btcTip := uint32(30)
@@ -2219,23 +2221,43 @@ func TestUpdatePowerDistReturnsEarlyOnceSunset(t *testing.T) {
 	params.MaxActiveFinalityProviders = 0
 	h.NoError(h.FinalityKeeper.SetParams(h.Ctx, params))
 
-	// H: the previous cache still has an active FP, but nothing is processed:
-	// no cache, the second activation is dropped unprocessed and no hook runs
+	// H: the previous cache still has an active FP. The sunset emits its
+	// INACTIVE transition plus all queued terminal lifecycle events, but writes
+	// no cache and invokes no hooks.
+	jailedFpPk, err := datagen.GenRandomBIP340PubKey(r)
+	require.NoError(t, err)
+	slashedFpPk, err := datagen.GenRandomBIP340PubKey(r)
+	require.NoError(t, err)
+	addPowerDistUpdateEvents(t, h.Ctx, btcStakingStoreKey, 32, []*btcstktypes.EventPowerDistUpdate{
+		btcstktypes.NewEventPowerDistUpdateWithBTCDel(&btcstktypes.EventBTCDelegationStateUpdate{
+			StakingTxHash: expiringStakingTxHash,
+			NewState:      btcstktypes.BTCDelegationStatus_EXPIRED,
+		}),
+		btcstktypes.NewEventPowerDistUpdateWithJailedFP(jailedFpPk),
+		btcstktypes.NewEventPowerDistUpdateWithSlashedFP(slashedFpPk),
+	})
 	height++
-	btcTip++
+	btcTip += 2
+	h.Ctx = h.Ctx.WithEventManager(sdk.NewEventManager())
 	h.SetCtxHeight(height)
 	h.BeginBlocker()
 	require.Nil(t, h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height))
 	require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
-	require.Empty(t, h.BTCStakingKeeper.GetAllPowerDistUpdateEvents(h.Ctx, 30, 31))
+	require.Empty(t, h.BTCStakingKeeper.GetAllPowerDistUpdateEvents(h.Ctx, 30, 32))
+	checkHasEventExpiredDelegation(t, h.Ctx, expiringStakingTxHash)
+	checkHasEventFpStatusChange(t, h.Ctx, fp.BtcPk, btcstktypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_INACTIVE)
+	checkHasEventFpStatusChange(t, h.Ctx, jailedFpPk, btcstktypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_JAILED)
+	checkHasEventFpStatusChange(t, h.Ctx, slashedFpPk, btcstktypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_SLASHED)
 
 	// from H+1 on nothing is written
 	for i := 0; i < 3; i++ {
 		height++
+		h.Ctx = h.Ctx.WithEventManager(sdk.NewEventManager())
 		h.SetCtxHeight(height)
 		h.BeginBlocker()
 		require.Nil(t, h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height))
 		require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
+		require.Empty(t, h.Ctx.EventManager().Events())
 	}
 }
 
@@ -2524,25 +2546,39 @@ func TestHandleFPStateUpdatesWithSlashedFp(t *testing.T) {
 	require.Len(t, ctx.EventManager().Events(), 0, "should have no events emitted, because slash would already be emitted by the ProcessAllPowerDistUpdateEvents")
 }
 
+func checkHasEventExpiredDelegation(t *testing.T, ctx sdk.Context, stakingTxHash string) {
+	for _, evt := range ctx.EventManager().Events() {
+		if evt.Type != "babylon.btcstaking.v1.EventBTCDelegationExpired" {
+			continue
+		}
+		for _, attr := range evt.Attributes {
+			if attr.Key == "staking_tx_hash" && attr.Value == "\""+stakingTxHash+"\"" {
+				return
+			}
+		}
+	}
+	t.Errorf("failed to find EventBTCDelegationExpired for %s", stakingTxHash)
+}
+
 func checkHasEventFpStatusChange(t *testing.T, ctx sdk.Context, expFpBtcPk *bbn.BIP340PubKey, expFpStatus btcstktypes.FinalityProviderStatus) {
-	evtsCtx := ctx.EventManager().Events()
-	for _, evt := range evtsCtx {
+	for _, evt := range ctx.EventManager().Events() {
 		if evt.Type != "babylon.btcstaking.v1.EventFinalityProviderStatusChange" {
 			continue
 		}
-		// Check that the event is for the slashed FP
-		require.Len(t, evt.Attributes, 2)
+		var fpBtcPk, status string
 		for _, attr := range evt.Attributes {
-			if attr.Key == "btc_pk" {
-				require.Equal(t, "\""+expFpBtcPk.MarshalHex()+"\"", attr.Value)
-			}
-			if attr.Key == "new_state" {
-				require.Equal(t, "\""+expFpStatus.String()+"\"", attr.Value)
+			switch attr.Key {
+			case "btc_pk":
+				fpBtcPk = attr.Value
+			case "new_state":
+				status = attr.Value
 			}
 		}
-		return
+		if fpBtcPk == "\""+expFpBtcPk.MarshalHex()+"\"" && status == "\""+expFpStatus.String()+"\"" {
+			return
+		}
 	}
-	t.Error("failed to find event EventFinalityProviderStatusChange")
+	t.Errorf("failed to find EventFinalityProviderStatusChange for %s with status %s", expFpBtcPk.MarshalHex(), expFpStatus)
 }
 
 // addPowerDistUpdateEvents is a helper function that seeds the BTCStaking module store

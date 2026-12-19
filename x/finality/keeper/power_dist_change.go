@@ -43,11 +43,15 @@ func (k Keeper) UpdatePowerDist(ctx context.Context) {
 		}
 	}()
 
-	// the sunset block processes nothing either: its removal hooks would walk
-	// every active FP, and x/incentive records every delegation under the FP's
-	// address while x/costaking only counted those of active FPs, so a costaker
-	// could go negative
+	// The sunset does no power-distribution state work: its removal hooks would
+	// walk every active FP, and x/incentive records every delegation under the
+	// FP's address while x/costaking only counted those of active FPs, so a
+	// costaker could go negative. It still drains external lifecycle events.
 	if k.GetParams(ctx).MaxActiveFinalityProviders == 0 {
+		// Process the queue only to emit its external lifecycle events. The
+		// returned cache remains in memory, so no power or cache state is written.
+		newDc, state := k.ProcessAllPowerDistUpdateEvents(ctx, dc, lastBTCTipHeight, btcTipHeight)
+		k.HandleFPStateUpdates(ctx, state, dc, newDc, false)
 		return
 	}
 
