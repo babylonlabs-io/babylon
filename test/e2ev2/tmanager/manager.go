@@ -169,9 +169,9 @@ func (tm *TestManager) ChainValidator() *ValidatorNode {
 	return tm.Chains[CHAIN_ID_BABYLON].Validators[0]
 }
 
-// Upgrade executes preUpgradeFunc and processes upgrade
+// Upgrade executes preUpgradeFunc and upgrades every node to repository:tag.
 // NOTE: this function must be invoked after Start()
-func (tm *TestManagerUpgrade) Upgrade(govMsg *govtypes.MsgSubmitProposal, preUpgradeFunc PreUpgradeFunc) {
+func (tm *TestManagerUpgrade) Upgrade(govMsg *govtypes.MsgSubmitProposal, preUpgradeFunc PreUpgradeFunc, repository, tag string) {
 	var nodes []*Node
 	for _, chain := range tm.Chains {
 		nodes = append(nodes, chain.AllNodes()...)
@@ -182,7 +182,7 @@ func (tm *TestManagerUpgrade) Upgrade(govMsg *govtypes.MsgSubmitProposal, preUpg
 	if tm.ForkHeight > 0 {
 		tm.runForkUpgrade()
 	} else {
-		if err := tm.runProposalUpgrade(govMsg); err != nil {
+		if err := tm.runProposalUpgrade(govMsg, repository, tag); err != nil {
 			tm.T.Fatalf("failed to run proposal upgrade: %v", err)
 		}
 	}

@@ -2204,7 +2204,7 @@ func TestUpdatePowerDistEmitsLifecycleEventsOnceSunset(t *testing.T) {
 		return stakingTxHash
 	}
 	expiringStakingTxHash := activate(30)
-	activate(31)
+	laterExpiringStakingTxHash := activate(31)
 
 	btcTip := uint32(30)
 	h.BTCLightClientKeeper.EXPECT().GetTipInfo(gomock.Any()).DoAndReturn(func(context.Context) *btclctypes.BTCHeaderInfo {
@@ -2259,6 +2259,24 @@ func TestUpdatePowerDistEmitsLifecycleEventsOnceSunset(t *testing.T) {
 		require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
 		require.Empty(t, h.Ctx.EventManager().Events())
 	}
+
+	// Later expiry must also work after several blocks without a cache.
+	height++
+	btcTip++
+	h.Ctx = h.Ctx.WithEventManager(sdk.NewEventManager())
+	h.SetCtxHeight(height)
+	require.Nil(t, h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height-1))
+	addPowerDistUpdateEvents(t, h.Ctx, btcStakingStoreKey, uint64(btcTip), []*btcstktypes.EventPowerDistUpdate{
+		btcstktypes.NewEventPowerDistUpdateWithBTCDel(&btcstktypes.EventBTCDelegationStateUpdate{
+			StakingTxHash: laterExpiringStakingTxHash,
+			NewState:      btcstktypes.BTCDelegationStatus_EXPIRED,
+		}),
+	})
+	require.NotPanics(t, func() { h.BeginBlocker() })
+	require.Nil(t, h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height))
+	require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
+	require.Empty(t, h.BTCStakingKeeper.GetAllPowerDistUpdateEvents(h.Ctx, 30, btcTip))
+	checkHasEventExpiredDelegation(t, h.Ctx, laterExpiringStakingTxHash)
 }
 
 func TestGovernanceJailingAfterUnjailInSameBlock(t *testing.T) {

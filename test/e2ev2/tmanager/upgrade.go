@@ -20,7 +20,7 @@ func (tm *TestManagerUpgrade) runForkUpgrade() {
 	tm.T.Logf("fork height reached on chain")
 }
 
-func (tm *TestManagerUpgrade) runProposalUpgrade(govMsg *govtypes.MsgSubmitProposal) error {
+func (tm *TestManagerUpgrade) runProposalUpgrade(govMsg *govtypes.MsgSubmitProposal, repository, tag string) error {
 	// submit, deposit, and vote for upgrade proposal
 	for _, chain := range tm.Chains {
 		validator := chain.Validators[0]
@@ -92,7 +92,7 @@ func (tm *TestManagerUpgrade) runProposalUpgrade(govMsg *govtypes.MsgSubmitPropo
 
 	// upgrade all containers
 	for _, chain := range tm.Chains {
-		if err := tm.upgradeContainers(chain, chain.Config.UpgradePropHeight); err != nil {
+		if err := tm.upgradeContainers(chain, chain.Config.UpgradePropHeight, repository, tag); err != nil {
 			return err
 		}
 	}
@@ -100,12 +100,11 @@ func (tm *TestManagerUpgrade) runProposalUpgrade(govMsg *govtypes.MsgSubmitPropo
 	return nil
 }
 
-func (tm *TestManagerUpgrade) upgradeContainers(chain *Chain, propHeight int64) error {
-	tm.T.Logf("starting upgrade for chain-if: %s...", chain.ChainID())
-	// update all nodes current repository and current tag
+func (tm *TestManagerUpgrade) upgradeContainers(chain *Chain, propHeight int64, repository, tag string) error {
+	tm.T.Logf("starting upgrade for chain-if: %s to %s:%s...", chain.ChainID(), repository, tag)
 	for _, node := range chain.AllNodes() {
-		node.Container.Repository = BabylonContainerName
-		node.Container.Tag = "latest"
+		node.Container.Repository = repository
+		node.Container.Tag = tag
 	}
 
 	// run chain
