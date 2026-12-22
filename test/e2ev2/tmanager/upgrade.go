@@ -61,7 +61,10 @@ func (tm *TestManagerUpgrade) runProposalUpgrade(govMsg *govtypes.MsgSubmitPropo
 		lastProp := propsResp.Proposals[len(propsResp.Proposals)-1]
 		proposalID := lastProp.Id
 		tm.T.Logf("proposal %d submitted, current status: %d", proposalID, lastProp.Status)
-		validator.Vote(validator.Wallet.KeyName, proposalID, govtypes.VoteOption_VOTE_OPTION_YES)
+		for _, voter := range chain.Validators {
+			voter.UpdateWalletAccSeqNumber(voter.Wallet.KeyName)
+			voter.Vote(voter.Wallet.KeyName, proposalID, govtypes.VoteOption_VOTE_OPTION_YES)
+		}
 		validator.WaitForNextBlock()
 		tallyResult := validator.QueryTallyResult(proposalID)
 		tm.T.Logf("tally result from validator: %v", tallyResult)

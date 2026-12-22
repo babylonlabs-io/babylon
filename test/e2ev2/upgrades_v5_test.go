@@ -1,6 +1,7 @@
 package e2e2
 
 import (
+	"bytes"
 	"context"
 	"strconv"
 	"strings"
@@ -10,6 +11,7 @@ import (
 	sdkmath "cosmossdk.io/math"
 	upgradetypes "cosmossdk.io/x/upgrade/types"
 	abci "github.com/cometbft/cometbft/abci/types"
+	cmttypes "github.com/cometbft/cometbft/types"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/query"
@@ -20,7 +22,6 @@ import (
 
 	appparams "github.com/babylonlabs-io/babylon/v5/app/params"
 	v5 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v5"
-	v502 "github.com/babylonlabs-io/babylon/v5/app/upgrades/v5_0_2/testnet"
 	"github.com/babylonlabs-io/babylon/v5/crypto/eots"
 	"github.com/babylonlabs-io/babylon/v5/test/e2ev2/tmanager"
 	"github.com/babylonlabs-io/babylon/v5/testutil/datagen"
@@ -33,44 +34,24 @@ import (
 	minttypes "github.com/babylonlabs-io/babylon/v5/x/mint/types"
 )
 
-// TestBTCStakingSunsetTestnetUpgrades follows Genesis testnet: v4.8.0 with live
-// BTC staking -> v5 on released v5.0.1 -> more than one epoch -> v5.0.2.
-// Both upgrades use governance plans and preserve every node's data directory.
-// It verifies the sunset before the event repair, then future lifecycle events:
-//
-//   - the handler only sets parameters: incentive and costaking fee portions
-//     are zero, max_active_finality_providers is zero
-//   - the finality EndBlocker never runs again: the last block finalized before
-//     the upgrade stays the last one, the blocks rewarding had not reached keep
-//     their gauges, FP rewards freeze, and no cache is written from H on
-//   - MsgCreateBTCDelegation and MsgCreateFinalityProvider have no route in the
-//     new binary and are rejected at CheckTx, finality votes are rejected
-//     because blocks are no longer indexed
-//   - BABY staking, epochs and block production continue
-//   - inflation drops from 5.5% to 2%, the share that always went to BABY stakers
-//   - the routes that stay keep working: covenant signatures and an inclusion
-//     proof activate a delegation pending at H, an active delegation unbonds on
-//     Bitcoin and reports it; BTC staking, co-staking and FP rewards earned
-//     before the upgrade are withdrawn
-//   - after v5.0.2, a fresh FP status change and a delegation expiry emit their
-//     lifecycle events exactly once without halting or restoring voting power
-func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
-	// not parallel: two voting FPs and three delegations make this the heaviest
-	// chain in the package, and the full node it queries falls behind when it
-	// shares the runner with every other e2e chain
-	tm := tmanager.NewTmWithUpgrade(t, 0, "v4.8.0-testnet")
+// TestBTCStakingSunsetRollingBinaryUpdate starts four v4.8 validators with BTC
+// stake that earns rewards, then executes v5 with released v5.0.1 on every node.
+// After two full epochs, validators replace their binaries one at a time, with
+// at least one full epoch between replacements and no second upgrade plan.
+// Each replacement must preserve consensus state and restore only future events.
+func TestBTCStakingSunsetRollingBinaryUpdate(t *testing.T) {
+	// Run alone: four validators and a full node share the Docker runner.
+	tm := tmanager.NewTmWithUpgrade(t, 0, "v4.8.0-testnet", func(cfg *tmanager.ChainConfig) { cfg.ValidatorCount = 4 })
+	chain := tm.Chains[tmanager.CHAIN_ID_BABYLON]
 	chainVal := tm.ChainValidator()
-	n := tm.Chains[tmanager.CHAIN_ID_BABYLON].Nodes[0]
+	n := chain.Nodes[0]
 
 	tm.Start()
 	chainVal.WaitUntilBlkHeight(3)
 	setBTCStakingTimingParams(t, n, chainVal)
 
-	// =====================================================================
 	// Wallets
-	// =====================================================================
-	wFp1 := n.CreateWallet("fp1")
-	wFp2 := n.CreateWallet("fp2")
+	wFp1, wFp2 := n.CreateWallet("fp1"), n.CreateWallet("fp2")
 	del1 := n.CreateWallet("del1")
 	del2 := n.CreateWallet("del2")
 	del3 := n.CreateWallet("del3")
@@ -88,9 +69,7 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	}
 	n.UpdateWalletAccSeqNumber(keyNames...)
 
-	// =====================================================================
 	// Live BTC staking on the released binary
-	// =====================================================================
 	fp1 := n.NewFpWithWallet(wFp1)
 	fp1.CommitPubRand()
 	fp2 := n.NewFpWithWallet(wFp2)
@@ -98,8 +77,7 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	fp1PK := fp1.PublicKey.MustToBTCPK()
 	del1Resp, del1SK := n.CreateBtcDelegation(del1, fp1PK) // unbonds after the upgrade
 	n.CreateBtcDelegation(del2, fp1PK)
-	// del3 uses the short pre-upgrade test parameter value. It is active before
-	// H and naturally expires after H when the simulated BTC chain advances.
+	// del3 activates before v5 and expires only when the test advances BTC.
 	del3SK, _, err := datagen.GenRandomBTCKeyPair(n.Tm.R)
 	require.NoError(t, err)
 	del3Msg, del3Info := n.BuildSingleSigDelegationMsg(
@@ -117,7 +95,7 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	// registered without a covenant signature, so it is still pending at H
 	pendingSK, _, err := datagen.GenRandomBTCKeyPair(n.Tm.R)
 	require.NoError(t, err)
-	pendingMsg, pendingInfo := n.BuildSingleSigDelegationMsg(del4, pendingSK, fp1PK, int64(2*10e8), 1000)
+	pendingMsg, pendingInfo := n.BuildSingleSigDelegationMsg(del4, pendingSK, fp2.PublicKey.MustToBTCPK(), int64(2*10e8), uint16(n.QueryBtcStakingParams().MinStakingTimeBlocks+20))
 	n.CreateBTCDelegation(del4.KeyName, pendingMsg)
 	pendingHash := pendingInfo.StakingTx.TxHash().String()
 
@@ -145,6 +123,9 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	for _, addr := range fpAddrs {
 		require.True(t, rewardsBefore[addr].IsAllPositive(), "fp %s has no rewards before upgrade", addr)
 	}
+	for _, wallet := range []*tmanager.WalletSender{del1, del2, del3} {
+		require.True(t, n.QueryIctvRewardGauges([]string{wallet.Addr()}, ictvtypes.BTC_STAKER)[wallet.Addr()].IsAllPositive(), "staker %s has no rewards before v5", wallet.KeyName)
+	}
 	costkRewardsBefore := n.QueryIctvRewardGauges([]string{del2.Address.String()}, ictvtypes.COSTAKER)[del2.Address.String()]
 	require.True(t, costkRewardsBefore.IsAllPositive(), "del2 has no co-staking rewards before upgrade")
 	ictvBefore := queryIncentiveParams(t, n)
@@ -161,10 +142,8 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	require.Equal(t, "ACTIVE", n.QueryBTCDelegation(del3Hash).StatusDesc)
 	t.Logf("before upgrade: activated %d, last finalized %d, fp rewards %v", activatedHeight, finalizedBefore, rewardsBefore)
 
-	// =====================================================================
-	// The sunset upgrade. FPs keep voting until the old binary halts, so the
-	// last blocks before it are finalized but, with the reward lag, never paid.
-	// =====================================================================
+	// Execute v5 with released v5.0.1; FPs vote until the old binary halts.
+	// The reward lag leaves the last pre-upgrade finalized blocks unpaid.
 	const v5Tag = "v5.0.1-testnet"
 	if !tmanager.ImageExistsLocally(tmanager.BabylonContainerNameBeforeUpgrade + ":" + v5Tag) {
 		require.NoError(t, tm.Pool.Client.PullImage(docker.PullImageOptions{Repository: tmanager.BabylonContainerNameBeforeUpgrade, Tag: v5Tag}, docker.AuthConfiguration{}))
@@ -180,16 +159,14 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	appliedAt := uint64(n.QueryAppliedPlan(v5.UpgradeName))
 	require.Equal(t, upgradeHeight, appliedAt)
 
-	// Run the released sunset binary for more than an epoch before the repair.
-	// Keep the same transaction node so its wallets survive both restarts.
+	// Every node stays on released v5.0.1 for at least two full epochs.
 	epochAfterV5 := n.QueryCurrentEpoch().CurrentEpoch
-	n.WaitForNextBlocks(n.ChainConfig.EpochLength + 1)
-	require.Greater(t, n.QueryCurrentEpoch().CurrentEpoch, epochAfterV5)
-	require.Greater(t, latestHeight(t, n)-appliedAt, n.ChainConfig.EpochLength)
+	n.WaitForEpochEnd()
+	n.WaitForNextBlocks(2 * n.ChainConfig.EpochLength)
+	require.GreaterOrEqual(t, n.QueryCurrentEpoch().CurrentEpoch, epochAfterV5+3)
+	require.GreaterOrEqual(t, latestHeight(t, n)-appliedAt, 2*n.ChainConfig.EpochLength)
 
-	// =====================================================================
 	// What the handler left behind
-	// =====================================================================
 	// 1. params: no reward portion anywhere, no active finality provider
 	ictvAfter := queryIncentiveParams(t, n)
 	require.True(t, ictvAfter.BtcStakingPortion.IsZero())
@@ -204,8 +181,7 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	n.WaitForNextBlocks(sigTimeout + 2)
 	tip := latestHeight(t, n)
 
-	// inflation: the new binary mints 2% of supply instead of 5.5%, and the
-	// minter was re-based on the supply at the upgrade block
+	// Inflation falls to 2%; the minter rebases on supply at the upgrade.
 	inflationAfter, provisionsAfter := queryMint(t, n)
 	require.Equal(t, minttypes.InitialInflationRateAsDec(), inflationAfter)
 	require.Equal(t, "0.020000000000000000", inflationAfter.String())
@@ -226,10 +202,8 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	require.Error(t, queryVotingPowerDist(n, tip), "no cache may be written after the upgrade")
 	t.Logf("upgrade applied at %d: last indexed %d, last finalized %d, tip %d", appliedAt, lastIndexed, lastFinalized, tip)
 
-	// 3. the handler pays nothing: rewarding ran for the last time at H-1 with
-	//    its usual lag, so the last paid block is at most H-1-timeout and every
-	//    block above it keeps its gauge for good; post-upgrade gauges are empty
-	//    because the portion is zero
+	// 3. Rewarding stops at H-1 with its timeout lag; later pre-v5 gauges stay
+	// unpaid. Post-upgrade gauges are empty because the reward portion is zero.
 	lastPaid := appliedAt - 1
 	for ; lastPaid > finalizedBefore; lastPaid-- {
 		if _, err := queryBTCStakingGauge(n, lastPaid); err != nil {
@@ -256,8 +230,7 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	require.Equal(t, rewardsAfter, n.QueryFinalityProviderRewards(fpAddrs), "fp rewards must be frozen after the upgrade")
 	t.Logf("fp rewards after upgrade %v", rewardsAfter)
 
-	// 5. new BTC stake and new finality providers have no route in the new
-	//    binary; a finality vote is rejected because nothing is indexed
+	// 5. v5 rejects new BTC stake, FPs, and votes for post-sunset blocks.
 	fpSK, _, err := datagen.GenRandomBTCKeyPair(n.Tm.R)
 	require.NoError(t, err)
 	newFp, err := datagen.GenCustomFinalityProvider(n.Tm.R, fpSK, late.Address)
@@ -296,13 +269,11 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 	require.Equal(t, lastIndexed, queryLastBlockHeight(t, n, ftypes.QueriedBlockStatus_ANY))
 	require.Equal(t, lastFinalized, queryLastBlockHeight(t, n, ftypes.QueriedBlockStatus_FINALIZED))
 
-	// 7. the routes that stay let pending stake complete and existing stake
-	//    leave: the covenant quorum and the inclusion proof activate the
-	//    delegation pending at H, an active delegation unbonds on Bitcoin and
-	//    reports it, and the BTC staking, co-staking and FP rewards earned
-	//    before the upgrade are withdrawn
+	// 7. Pending stake can activate, existing stake can unbond, and BTC staking,
+	// co-staking and FP rewards earned before v5 can still be withdrawn.
 	require.Equal(t, "PENDING", n.QueryBTCDelegation(pendingHash).StatusDesc)
-	n.ActivateBtcDelegation(del4, pendingHash)
+	pendingResp := n.ActivateBtcDelegation(del4, pendingHash)
+	require.Less(t, del3Resp.EndHeight, pendingResp.EndHeight-pendingResp.UnbondingTime, "wave 2 must expire after wave 1's output timelock")
 	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_ACTIVE), 4)
 	n.UndelegateBtc(del1, del1SK, del1Hash)
 	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_ACTIVE), 3)
@@ -333,76 +304,104 @@ func TestBTCStakingSunsetTestnetUpgrades(t *testing.T) {
 		t.Logf("%s %s withdrew %v", c.holder, addr, expected)
 	}
 
-	// 8. Apply the event repair to a chain that already executed v5. The last
-	// pre-v5 cache still exists, but the previous block has no cache.
-	require.NoError(t, queryVotingPowerDist(n, appliedAt-1))
-	require.Error(t, queryVotingPowerDist(n, latestHeight(t, n)-1))
-	repairHeight := latestHeight(t, n) + 25
-	govMsg, preUpgrade = createGovPropAndPreUpgradeFunc(t, chainVal.Wallet.WalletSender, v502.UpgradeName, int64(repairHeight))
-	tm.Upgrade(govMsg, preUpgrade, tmanager.BabylonContainerName, "latest")
-	require.Equal(t, repairHeight, uint64(n.QueryAppliedPlan(v502.UpgradeName)))
-	require.Equal(t, appliedAt, uint64(n.QueryAppliedPlan(v5.UpgradeName)), "the repair must not rerun v5")
-	n.UpdateWalletAccSeqNumber(keyNames...)
-	n.WaitForNextBlocks(n.ChainConfig.EpochLength + 1)
-	require.Greater(t, latestHeight(t, n)-repairHeight, n.ChainConfig.EpochLength)
+	// Each replacement must restore fresh events while old validators remain.
+	rewardsAfter = n.QueryFinalityProviderRewards(fpAddrs)
+	for i, delegation := range []*bstypes.BTCDelegationResponse{del3Resp, pendingResp} {
+		updated := chain.Validators[i].Node
+		epochAtSwitch := n.QueryCurrentEpoch().CurrentEpoch
+		switchHeight := latestHeight(t, n)
+		require.NoError(t, tm.Pool.Client.StopContainer(updated.ContainerResource().Container.ID, 30))
+		require.NoError(t, updated.RemoveResource())
+		updated.Container.Repository, updated.Container.Tag = tmanager.BabylonContainerName, "latest"
+		updated.Start()
+		t.Logf("replaced validator %s binary at height %d without an upgrade plan", updated.Name, switchHeight)
 
-	// Submit a fresh status transition with a test-owned key. This tests event
-	// delivery, not recovery of INACTIVE events already lost during v5.
-	// Slash fp1, not fp2: del3 must expire under an unslashed FP to expose a
-	// subtraction from zero if the repair reconstructs an empty power cache.
-	statusEventStartHeight := latestHeight(t, n) + 1
-	late.SubmitMsgs(&bstypes.MsgSelectiveSlashingEvidence{
-		Signer: late.Addr(), RecoveredFpBtcSk: fp1.BtcPrivKey.Serialize(),
-	})
-	n.WaitForNextBlocks(2)
-	requireBlocksHaveFinalityProviderStatusEvent(t, n, statusEventStartHeight, latestHeight(t, n), fp1.PublicKey.MarshalHex(), bstypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_SLASHED)
+		stakingTx, _, err := bbn.NewBTCTxFromHex(delegation.StakingTxHex)
+		require.NoError(t, err)
+		stakingTxHash := stakingTx.TxHash().String()
+		require.Equal(t, "ACTIVE", n.QueryBTCDelegation(stakingTxHash).StatusDesc)
+		eventStart := latestHeight(t, n) + 1
+		// Expire under unslashed fp2 so slashing cannot hide a balance defect.
+		advanceBTCTipTo(t, n, late, delegation.EndHeight-delegation.UnbondingTime)
+		late.SubmitMsgs(&bstypes.MsgSelectiveSlashingEvidence{Signer: late.Addr(), RecoveredFpBtcSk: fps[i].BtcPrivKey.Serialize()})
+		n.WaitForEpochEnd()
+		n.WaitForNextBlocks(n.ChainConfig.EpochLength + 1)
+		tip = latestHeight(t, n)
+		require.GreaterOrEqual(t, n.QueryCurrentEpoch().CurrentEpoch, epochAtSwitch+2)
+		require.Greater(t, tip-switchHeight, n.ChainConfig.EpochLength)
+		expired := n.QueryBTCDelegation(stakingTxHash)
+		require.Equal(t, "EXPIRED", expired.StatusDesc)
+		require.Nil(t, expired.UndelegationResponse.DelegatorUnbondingInfoResponse)
+		require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_EXPIRED), i+1)
+		require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_ACTIVE), 2-i)
 
-	// 9. Expire an existing delegation well after both upgrades. No activation
-	// occurs in this block to offset the negative stake delta.
-	require.Equal(t, "ACTIVE", n.QueryBTCDelegation(del3Hash).StatusDesc)
-	tipBeforeExpiry, err := n.QueryTip()
-	require.NoError(t, err)
-	require.Less(t, tipBeforeExpiry.Height, del3ExpiryHeight, "del3 must remain active until the test advances BTC")
-	expiryEventStartHeight := latestHeight(t, n) + 1
-	advanceBTCTipTo(t, n, late, del3ExpiryHeight)
-	expiryEventEndHeight := latestHeight(t, n)
-	requireBlocksHaveExpiredDelegationEvent(t, n, expiryEventStartHeight, expiryEventEndHeight, del3Hash)
-	expired := n.QueryBTCDelegation(del3Hash)
-	require.Equal(t, "EXPIRED", expired.StatusDesc)
-	require.Nil(t, expired.UndelegationResponse.DelegatorUnbondingInfoResponse, "natural expiry must not create an undelegation record")
-	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_ACTIVE), 2)
-	require.Len(t, n.QueryBTCDelegations(bstypes.BTCDelegationStatus_EXPIRED), 1)
-	tip = latestHeight(t, n)
-	require.Zero(t, queryFinalityParams(t, n).MaxActiveFinalityProviders)
-	require.Empty(t, queryActiveFpsAtHeight(t, n, tip), "natural expiry must not restore voting power")
-
-	// Advancing through the actual staking-output timelock changes nothing on
-	// Babylon: the staker spends that output directly on Bitcoin if desired.
-	advanceBTCTipTo(t, n, late, del3Resp.EndHeight)
-	require.Equal(t, "EXPIRED", n.QueryBTCDelegation(del3Hash).StatusDesc)
-	tip = latestHeight(t, n)
-	require.Empty(t, queryActiveFpsAtHeight(t, n, tip))
-	t.Logf("del3 expired at BTC height %d; staking-output timelock ended at %d", del3ExpiryHeight, del3Resp.EndHeight)
-
-	// Events do not repeat across later blocks, and finality stays off. Check
-	// each node's local events; those are not established by app-hash equality.
-	for _, node := range tm.Chains[tmanager.CHAIN_ID_BABYLON].AllNodes() {
-		require.Eventually(t, func() bool {
-			height, err := node.LatestBlockNumber()
-			return err == nil && height > tip+3
-		}, 2*time.Minute, time.Second, "node %s halted after the repair", node.Name)
-		height := latestHeight(t, node)
-		requireBlocksHaveExpiredDelegationEvent(t, node, repairHeight, height, del3Hash)
-		requireBlocksHaveFinalityProviderStatusEvent(t, node, repairHeight, height, fp1.PublicKey.MarshalHex(), bstypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_SLASHED)
-		require.Empty(t, queryActiveFpsAtHeight(t, node, height))
-		require.Equal(t, lastIndexed, queryLastBlockHeight(t, node, ftypes.QueriedBlockStatus_ANY))
-		require.Equal(t, lastFinalized, queryLastBlockHeight(t, node, ftypes.QueriedBlockStatus_FINALIZED))
+		for j, node := range chain.AllNodes() {
+			require.Eventually(t, func() bool {
+				height, err := node.LatestBlockNumber()
+				if err != nil || height < tip {
+					return false
+				}
+				if j > i {
+					return true
+				}
+				commit, err := n.RpcClient.Commit(context.Background(), nil)
+				if err == nil {
+					for _, sig := range commit.SignedHeader.Commit.Signatures {
+						if sig.BlockIDFlag == cmttypes.BlockIDFlagCommit && bytes.Equal(sig.ValidatorAddress, chain.Validators[j].Wallet.ConsKey.Comet.PubKey.Address()) {
+							return true
+						}
+					}
+				}
+				return false
+			}, 2*time.Minute, time.Second, "node %s stopped participating during replacement %d", node.Name, i+1)
+			container, err := tm.Pool.Client.InspectContainer(node.ContainerResource().Container.ID)
+			require.NoError(t, err)
+			expectedImage, eventCount := tmanager.BabylonContainerNameBeforeUpgrade+":"+v5Tag, 0
+			if j <= i { // AllNodes lists validators before the unchanged full node.
+				expectedImage, eventCount = tmanager.BabylonContainerName+":latest", 1
+				require.False(t, node.QueryValidator(chain.Validators[j].Wallet.ValidatorAddress).Jailed)
+			}
+			require.True(t, container.State.Running)
+			require.Equal(t, expectedImage, container.Config.Image)
+			requireBlocksHaveExpiredDelegationEvent(t, node, eventStart, tip, stakingTxHash, eventCount)
+			requireBlocksHaveFinalityProviderStatusEvent(t, node, eventStart, tip, fps[i].PublicKey.MarshalHex(), bstypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_SLASHED, eventCount)
+			if i == 1 { // The second replacement must not replay wave 1's events.
+				firstCount := 0
+				if j == 0 {
+					firstCount = 1
+				}
+				requireBlocksHaveExpiredDelegationEvent(t, node, appliedAt, tip, del3Hash, firstCount)
+				requireBlocksHaveFinalityProviderStatusEvent(t, node, appliedAt, tip, fp1.PublicKey.MarshalHex(), bstypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_SLASHED, firstCount)
+			}
+			info, err := node.RpcClient.ABCIInfo(context.Background())
+			require.NoError(t, err)
+			nextHeight := info.Response.LastBlockHeight + 1
+			require.Eventually(t, func() bool {
+				block, err := n.RpcClient.Block(context.Background(), &nextHeight)
+				return err == nil && bytes.Equal(info.Response.LastBlockAppHash, block.Block.AppHash)
+			}, time.Minute, time.Second, "node %s app hash diverged from released v5.0.1", node.Name)
+			node.UpgradeQuery(func(qc upgradetypes.QueryClient) {
+				plan, err := qc.CurrentPlan(context.Background(), &upgradetypes.QueryCurrentPlanRequest{})
+				require.NoError(t, err)
+				require.Nil(t, plan.Plan, "binary replacements must not schedule an upgrade")
+			})
+			require.Zero(t, node.QueryAppliedPlan("v5.0.2"), "rolling binary replacement must not apply another upgrade plan")
+			require.Equal(t, appliedAt, uint64(node.QueryAppliedPlan(v5.UpgradeName)))
+			require.Error(t, queryVotingPowerDist(node, tip))
+			require.Empty(t, queryActiveFpsAtHeight(t, node, tip))
+			require.Equal(t, rewardsAfter, node.QueryFinalityProviderRewards(fpAddrs))
+			require.Equal(t, lastIndexed, queryLastBlockHeight(t, node, ftypes.QueriedBlockStatus_ANY))
+			require.Equal(t, lastFinalized, queryLastBlockHeight(t, node, ftypes.QueriedBlockStatus_FINALIZED))
+		}
+		// The output timelock is not another Babylon lifecycle transition.
+		advanceBTCTipTo(t, n, late, delegation.EndHeight)
+		require.Equal(t, "EXPIRED", n.QueryBTCDelegation(stakingTxHash).StatusDesc)
+		requireBlocksHaveExpiredDelegationEvent(t, updated, eventStart, latestHeight(t, updated), stakingTxHash, 1)
 	}
 }
 
-// keepVotingUntil votes for every new height, one behind the tip, until the
-// chain reaches stopHeight or stops answering. It never calls require, so it
-// is safe to run while the test goroutine blocks inside tm.Upgrade.
+// keepVotingUntil votes one block behind the tip until stopHeight or RPC failure.
+// It avoids require calls in its goroutine while the test executes tm.Upgrade.
 func keepVotingUntil(fps []*tmanager.FinalityProvider, stopHeight uint64) <-chan struct{} {
 	done := make(chan struct{})
 	go func() {
@@ -430,8 +429,7 @@ func keepVotingUntil(fps []*tmanager.FinalityProvider, stopHeight uint64) <-chan
 	return done
 }
 
-// tryVote is FinalityProvider.AddFinalityVote without assertions: it returns
-// false as soon as the node stops accepting transactions.
+// tryVote submits a finality vote without assertions and returns false on error.
 func tryVote(fp *tmanager.FinalityProvider, height uint64) bool {
 	h := int64(height)
 	block, err := fp.Node.RpcClient.Block(context.Background(), &h)
@@ -462,7 +460,7 @@ func tryVote(fp *tmanager.FinalityProvider, height uint64) bool {
 	return true
 }
 
-func requireBlocksHaveExpiredDelegationEvent(t *testing.T, n *tmanager.Node, firstHeight, lastHeight uint64, stakingTxHash string) {
+func requireBlocksHaveExpiredDelegationEvent(t *testing.T, n *tmanager.Node, firstHeight, lastHeight uint64, stakingTxHash string, expected int) {
 	t.Helper()
 	matches := 0
 	for height := firstHeight; height <= lastHeight; height++ {
@@ -475,10 +473,10 @@ func requireBlocksHaveExpiredDelegationEvent(t *testing.T, n *tmanager.Node, fir
 			}
 		}
 	}
-	require.Equal(t, 1, matches, "blocks %d-%d must emit exactly one EventBTCDelegationExpired for %s", firstHeight, lastHeight, stakingTxHash)
+	require.Equal(t, expected, matches, "node %s blocks %d-%d: EventBTCDelegationExpired for %s", n.Name, firstHeight, lastHeight, stakingTxHash)
 }
 
-func requireBlocksHaveFinalityProviderStatusEvent(t *testing.T, n *tmanager.Node, firstHeight, lastHeight uint64, fpPk string, status bstypes.FinalityProviderStatus) {
+func requireBlocksHaveFinalityProviderStatusEvent(t *testing.T, n *tmanager.Node, firstHeight, lastHeight uint64, fpPk string, status bstypes.FinalityProviderStatus, expected int) {
 	t.Helper()
 	matches := 0
 	for height := firstHeight; height <= lastHeight; height++ {
@@ -489,7 +487,7 @@ func requireBlocksHaveFinalityProviderStatusEvent(t *testing.T, n *tmanager.Node
 			}
 		}
 	}
-	require.Equal(t, 1, matches, "blocks %d-%d must emit exactly one %s status event for %s", firstHeight, lastHeight, status, fpPk)
+	require.Equal(t, expected, matches, "node %s blocks %d-%d: %s status event for %s", n.Name, firstHeight, lastHeight, status, fpPk)
 }
 
 func eventAttribute(event abci.Event, key string) string {
@@ -579,10 +577,8 @@ func queryVotingPowerDist(n *tmanager.Node, height uint64) error {
 	return err
 }
 
-// submitExpectingFailure broadcasts msg from w and returns the code and log of
-// the rejection. A message without a route is rejected at CheckTx, so the
-// broadcast itself fails; a message that passes CheckTx must then fail on
-// execution.
+// submitExpectingFailure returns the code and log from CheckTx rejection or
+// failed execution; a message without a route must fail at CheckTx.
 func submitExpectingFailure(t *testing.T, w *tmanager.WalletSender, msg sdk.Msg) (uint32, string) {
 	hash, err := w.Node.SubmitTx(w.SignMsg(msg))
 	if err != nil {
@@ -699,10 +695,8 @@ func advanceBTCTipTo(t *testing.T, n *tmanager.Node, reporter *tmanager.WalletSe
 	}, 2*time.Minute, time.Second, "chain halted after BTC tip %d in Babylon block %d", target, lastHeaderHeight)
 }
 
-// setBTCStakingTimingParams shortens only the test chain's timing window
-// through v4.8 governance. It lets the E2E test reach natural expiration
-// without hundreds of light-client headers, while the delegation is still
-// genuinely created and activated before the v5 upgrade.
+// setBTCStakingTimingParams uses v4.8 governance to shorten the test's expiry
+// window; delegations still genuinely activate before v5.
 func setBTCStakingTimingParams(t *testing.T, n *tmanager.Node, validator *tmanager.ValidatorNode) {
 	const (
 		minStakingTime = 150
@@ -729,7 +723,10 @@ func setBTCStakingTimingParams(t *testing.T, n *tmanager.Node, validator *tmanag
 	validator.WaitForNextBlock()
 	proposals := validator.QueryProposals()
 	require.NotEmpty(t, proposals.Proposals)
-	validator.Vote(validator.Wallet.KeyName, proposals.Proposals[len(proposals.Proposals)-1].Id, govtypes.VoteOption_VOTE_OPTION_YES)
+	for _, voter := range n.Tm.Chains[tmanager.CHAIN_ID_BABYLON].Validators {
+		voter.UpdateWalletAccSeqNumber(voter.Wallet.KeyName)
+		voter.Vote(voter.Wallet.KeyName, proposals.Proposals[len(proposals.Proposals)-1].Id, govtypes.VoteOption_VOTE_OPTION_YES)
+	}
 	validator.WaitForNextBlock()
 	require.Eventually(t, func() bool {
 		updated := n.QueryBtcStakingParams()
@@ -756,8 +753,7 @@ func queryBTCStakingGauge(n *tmanager.Node, height uint64) (sdk.Coins, error) {
 	return resp.Gauge.Coins, nil
 }
 
-// createGovPropAndPreUpgradeFunc builds the software upgrade proposal for the
-// given plan and a pre-upgrade function that does nothing
+// createGovPropAndPreUpgradeFunc builds the proposal and a no-op preparation.
 func createGovPropAndPreUpgradeFunc(t *testing.T, valWallet *tmanager.WalletSender, upgradeName string, upgradeHeight int64) (*govtypes.MsgSubmitProposal, tmanager.PreUpgradeFunc) {
 	upgradeMsg := &upgradetypes.MsgSoftwareUpgrade{
 		Authority: "bbn10d07y265gmmuvt4z0w9aw880jnsr700jduz5f2",
