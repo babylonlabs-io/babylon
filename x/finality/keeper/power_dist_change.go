@@ -91,6 +91,14 @@ func (k Keeper) emitSunsetLifecycleEvents(ctx sdk.Context, lastBTCTipHeight, btc
 			switch ev := event.Ev.(type) {
 			case *types.EventPowerDistUpdate_BtcDelStateUpdate:
 				if ev.BtcDelStateUpdate.NewState == types.BTCDelegationStatus_EXPIRED {
+					btcDel, err := k.BTCStakingKeeper.GetBTCDelegation(ctx, ev.BtcDelStateUpdate.StakingTxHash)
+					if err != nil {
+						k.Logger(ctx).Error("failed to load BTC delegation for expiry event", "error", err, "staking_tx_hash", ev.BtcDelStateUpdate.StakingTxHash)
+						continue
+					}
+					if btcDel.IsUnbondedEarly() {
+						continue
+					}
 					types.EmitExpiredDelegationEvent(ctx, ev.BtcDelStateUpdate.StakingTxHash)
 				}
 			case *types.EventPowerDistUpdate_JailedFp:
@@ -480,10 +488,10 @@ func (k Keeper) processExpiredEvents(ctx context.Context, sdkCtx sdk.Context, st
 			panic(err) // only programming error
 		}
 
-		types.EmitExpiredDelegationEvent(sdkCtx, delStkTxHash)
 		if btcDel.IsUnbondedEarly() {
 			continue
 		}
+		types.EmitExpiredDelegationEvent(sdkCtx, delStkTxHash)
 		delParams := k.BTCStakingKeeper.GetParamsByVersion(ctx, btcDel.ParamsVersion)
 
 		// We process expired event if:

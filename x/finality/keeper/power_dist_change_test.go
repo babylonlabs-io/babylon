@@ -2205,6 +2205,7 @@ func TestUpdatePowerDistEmitsLifecycleEventsOnceSunset(t *testing.T) {
 	}
 	expiringStakingTxHash := activate(30)
 	laterExpiringStakingTxHash := activate(31)
+	earlyUnbondedStakingTxHash := activate(32)
 
 	btcTip := uint32(30)
 	h.BTCLightClientKeeper.EXPECT().GetTipInfo(gomock.Any()).DoAndReturn(func(context.Context) *btclctypes.BTCHeaderInfo {
@@ -2215,6 +2216,14 @@ func TestUpdatePowerDistEmitsLifecycleEventsOnceSunset(t *testing.T) {
 	h.BeginBlocker()
 	require.Equal(t, uint64(stakingValue), h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
 	require.Equal(t, uint32(1), h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height).NumActiveFps)
+
+	// Mark the third delegation as unbonded early, then remove its pending
+	// activation/unbond queue events so only the scheduled expiry remains.
+	earlyUnbondedDel, err := h.BTCStakingKeeper.GetBTCDelegation(h.Ctx, earlyUnbondedStakingTxHash)
+	h.NoError(err)
+	h.BTCStakingKeeper.BtcUndelegate(h.Ctx, earlyUnbondedDel, &btcstktypes.DelegatorUnbondingInfo{})
+	h.BTCStakingKeeper.ClearPowerDistUpdateEvents(h.Ctx, btcTip)
+	h.BTCStakingKeeper.ClearPowerDistUpdateEvents(h.Ctx, 32)
 
 	// the upgrade handler zeroes the maximum
 	params := h.FinalityKeeper.GetParams(h.Ctx)
@@ -2233,6 +2242,10 @@ func TestUpdatePowerDistEmitsLifecycleEventsOnceSunset(t *testing.T) {
 			StakingTxHash: expiringStakingTxHash,
 			NewState:      btcstktypes.BTCDelegationStatus_EXPIRED,
 		}),
+		btcstktypes.NewEventPowerDistUpdateWithBTCDel(&btcstktypes.EventBTCDelegationStateUpdate{
+			StakingTxHash: earlyUnbondedStakingTxHash,
+			NewState:      btcstktypes.BTCDelegationStatus_EXPIRED,
+		}),
 		btcstktypes.NewEventPowerDistUpdateWithJailedFP(jailedFpPk),
 		btcstktypes.NewEventPowerDistUpdateWithSlashedFP(slashedFpPk),
 	})
@@ -2245,6 +2258,7 @@ func TestUpdatePowerDistEmitsLifecycleEventsOnceSunset(t *testing.T) {
 	require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
 	require.Empty(t, h.BTCStakingKeeper.GetAllPowerDistUpdateEvents(h.Ctx, 30, 32))
 	checkHasEventExpiredDelegation(t, h.Ctx, expiringStakingTxHash)
+	checkNoEventExpiredDelegation(t, h.Ctx, earlyUnbondedStakingTxHash)
 	checkHasEventFpStatusChange(t, h.Ctx, fp.BtcPk, btcstktypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_INACTIVE)
 	checkHasEventFpStatusChange(t, h.Ctx, jailedFpPk, btcstktypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_JAILED)
 	checkHasEventFpStatusChange(t, h.Ctx, slashedFpPk, btcstktypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_SLASHED)
@@ -2271,12 +2285,17 @@ func TestUpdatePowerDistEmitsLifecycleEventsOnceSunset(t *testing.T) {
 			StakingTxHash: laterExpiringStakingTxHash,
 			NewState:      btcstktypes.BTCDelegationStatus_EXPIRED,
 		}),
+		btcstktypes.NewEventPowerDistUpdateWithBTCDel(&btcstktypes.EventBTCDelegationStateUpdate{
+			StakingTxHash: earlyUnbondedStakingTxHash,
+			NewState:      btcstktypes.BTCDelegationStatus_EXPIRED,
+		}),
 	})
 	require.NotPanics(t, func() { h.BeginBlocker() })
 	require.Nil(t, h.FinalityKeeper.GetVotingPowerDistCache(h.Ctx, height))
 	require.Zero(t, h.FinalityKeeper.GetVotingPower(h.Ctx, *fp.BtcPk, height))
 	require.Empty(t, h.BTCStakingKeeper.GetAllPowerDistUpdateEvents(h.Ctx, 30, btcTip))
 	checkHasEventExpiredDelegation(t, h.Ctx, laterExpiringStakingTxHash)
+	checkNoEventExpiredDelegation(t, h.Ctx, earlyUnbondedStakingTxHash)
 }
 
 func TestGovernanceJailingAfterUnjailInSameBlock(t *testing.T) {
@@ -2576,6 +2595,20 @@ func checkHasEventExpiredDelegation(t *testing.T, ctx sdk.Context, stakingTxHash
 		}
 	}
 	t.Errorf("failed to find EventBTCDelegationExpired for %s", stakingTxHash)
+}
+
+func checkNoEventExpiredDelegation(t *testing.T, ctx sdk.Context, stakingTxHash string) {
+	for _, evt := range ctx.EventManager().Events() {
+		if evt.Type != "babylon.btcstaking.v1.EventBTCDelegationExpired" {
+			continue
+		}
+		for _, attr := range evt.Attributes {
+			if attr.Key == "staking_tx_hash" && attr.Value == "\""+stakingTxHash+"\"" {
+				t.Errorf("unexpected EventBTCDelegationExpired for early-unbonded delegation %s", stakingTxHash)
+				return
+			}
+		}
+	}
 }
 
 func checkHasEventFpStatusChange(t *testing.T, ctx sdk.Context, expFpBtcPk *bbn.BIP340PubKey, expFpStatus btcstktypes.FinalityProviderStatus) {
