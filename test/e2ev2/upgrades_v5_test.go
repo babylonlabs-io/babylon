@@ -39,6 +39,7 @@ import (
 // After two full epochs, validators replace their binaries one at a time, with
 // at least one full epoch between replacements and no second upgrade plan.
 // Each replacement must preserve consensus state and restore only future events.
+// Remaining nodes update last, then a fresh FP status change must emit on all nodes.
 func TestBTCStakingSunsetRollingBinaryUpdate(t *testing.T) {
 	// Run alone: four validators and a full node share the Docker runner.
 	tm := tmanager.NewTmWithUpgrade(t, 0, "v4.8.0-testnet", func(cfg *tmanager.ChainConfig) { cfg.ValidatorCount = 4 })
@@ -51,13 +52,13 @@ func TestBTCStakingSunsetRollingBinaryUpdate(t *testing.T) {
 	setBTCStakingTimingParams(t, n, chainVal)
 
 	// Wallets
-	wFp1, wFp2 := n.CreateWallet("fp1"), n.CreateWallet("fp2")
+	wFp1, wFp2, wFp3 := n.CreateWallet("fp1"), n.CreateWallet("fp2"), n.CreateWallet("fp3")
 	del1 := n.CreateWallet("del1")
 	del2 := n.CreateWallet("del2")
 	del3 := n.CreateWallet("del3")
 	del4 := n.CreateWallet("del4") // its delegation is still pending at H
 	late := n.CreateWallet("late") // tries to join after the sunset
-	wallets := []*tmanager.WalletSender{wFp1, wFp2, del1, del2, del3, del4, late}
+	wallets := []*tmanager.WalletSender{wFp1, wFp2, wFp3, del1, del2, del3, del4, late}
 
 	initAmt := sdk.NewCoin(appparams.DefaultBondDenom, sdkmath.NewInt(100_000000))
 	keyNames := make([]string, 0, len(wallets))
@@ -74,6 +75,7 @@ func TestBTCStakingSunsetRollingBinaryUpdate(t *testing.T) {
 	fp1.CommitPubRand()
 	fp2 := n.NewFpWithWallet(wFp2)
 	fp2.CommitPubRand()
+	fp3 := n.NewFpWithWallet(wFp3) // stays unslashed for the all-nodes-updated status event
 	fp1PK := fp1.PublicKey.MustToBTCPK()
 	del1Resp, del1SK := n.CreateBtcDelegation(del1, fp1PK) // unbonds after the upgrade
 	n.CreateBtcDelegation(del2, fp1PK)
@@ -310,10 +312,7 @@ func TestBTCStakingSunsetRollingBinaryUpdate(t *testing.T) {
 		updated := chain.Validators[i].Node
 		epochAtSwitch := n.QueryCurrentEpoch().CurrentEpoch
 		switchHeight := latestHeight(t, n)
-		require.NoError(t, tm.Pool.Client.StopContainer(updated.ContainerResource().Container.ID, 30))
-		require.NoError(t, updated.RemoveResource())
-		updated.Container.Repository, updated.Container.Tag = tmanager.BabylonContainerName, "latest"
-		updated.Start()
+		replaceNodeBinaryWithLatest(t, tm, updated)
 		t.Logf("replaced validator %s binary at height %d without an upgrade plan", updated.Name, switchHeight)
 
 		stakingTx, _, err := bbn.NewBTCTxFromHex(delegation.StakingTxHex)
@@ -398,6 +397,179 @@ func TestBTCStakingSunsetRollingBinaryUpdate(t *testing.T) {
 		require.Equal(t, "EXPIRED", n.QueryBTCDelegation(stakingTxHash).StatusDesc)
 		requireBlocksHaveExpiredDelegationEvent(t, updated, eventStart, latestHeight(t, updated), stakingTxHash, 1)
 	}
+
+	// Update the remaining validators and full node, then prove all validators
+	// still participate and a fresh FP status change is emitted on every node.
+	for _, node := range chain.AllNodes()[2:] {
+		replaceNodeBinaryWithLatest(t, tm, node)
+	}
+	require.Eventually(t, func() bool {
+		_, err := n.LatestBlockNumber()
+		return err == nil
+	}, 2*time.Minute, time.Second, "full node RPC did not restart")
+	allUpdatedTip := latestHeight(t, n) + 4
+	n.WaitUntilBlkHeight(uint32(allUpdatedTip))
+	for _, node := range chain.AllNodes() {
+		require.Eventually(t, func() bool {
+			height, err := node.LatestBlockNumber()
+			return err == nil && height >= allUpdatedTip
+		}, 2*time.Minute, time.Second, "node %s did not catch up after all binaries updated", node.Name)
+		container, err := tm.Pool.Client.InspectContainer(node.ContainerResource().Container.ID)
+		require.NoError(t, err)
+		require.True(t, container.State.Running)
+		require.Equal(t, tmanager.BabylonContainerName+":latest", container.Config.Image)
+		require.Equal(t, n.QueryBlock(int64(allUpdatedTip)).AppHash, node.QueryBlock(int64(allUpdatedTip)).AppHash)
+	}
+	n.UpdateWalletAccSeqNumber(keyNames...)
+	n.WaitForNextBlocks(4)
+	freshTip := latestHeight(t, n)
+	commitHeight := int64(freshTip)
+	require.Eventually(t, func() bool {
+		commit, err := n.RpcClient.Commit(context.Background(), &commitHeight)
+		if err != nil {
+			return false
+		}
+		for _, validator := range chain.Validators {
+			participated := false
+			for _, sig := range commit.SignedHeader.Commit.Signatures {
+				if sig.BlockIDFlag == cmttypes.BlockIDFlagCommit && bytes.Equal(sig.ValidatorAddress, validator.Wallet.ConsKey.Comet.PubKey.Address()) {
+					participated = true
+					break
+				}
+			}
+			if !participated {
+				return false
+			}
+		}
+		return true
+	}, time.Minute, time.Second, "all validators did not commit block %d after all binaries updated", freshTip)
+	for _, validator := range chain.Validators {
+		require.False(t, n.QueryValidator(validator.Wallet.ValidatorAddress).Jailed)
+	}
+	for _, node := range chain.AllNodes() {
+		require.Eventually(t, func() bool {
+			height, err := node.LatestBlockNumber()
+			return err == nil && height >= freshTip
+		}, 2*time.Minute, time.Second, "node %s did not catch up to fresh block %d", node.Name, freshTip)
+		require.Equal(t, n.QueryBlock(int64(freshTip)).AppHash, node.QueryBlock(int64(freshTip)).AppHash)
+	}
+
+	statusEventStartHeight := latestHeight(t, n) + 1
+	late.SubmitMsgs(&bstypes.MsgSelectiveSlashingEvidence{Signer: late.Addr(), RecoveredFpBtcSk: fp3.BtcPrivKey.Serialize()})
+	n.WaitForNextBlocks(3)
+	tip = latestHeight(t, n)
+	require.Greater(t, tip, statusEventStartHeight)
+	for _, node := range chain.AllNodes() {
+		require.Eventually(t, func() bool {
+			height, err := node.LatestBlockNumber()
+			return err == nil && height >= tip
+		}, 2*time.Minute, time.Second, "node %s did not catch up after final FP status change", node.Name)
+		requireBlocksHaveFinalityProviderStatusEvent(t, node, statusEventStartHeight, tip, fp3.PublicKey.MarshalHex(), bstypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_SLASHED, 1)
+		require.Equal(t, n.QueryBlock(int64(tip)).AppHash, node.QueryBlock(int64(tip)).AppHash)
+	}
+}
+
+// TestBTCStakingSunsetUpgradeToLatest upgrades v4.8 directly to the latest binary
+// with v5, without using v5.0.1. It verifies the sunset transition, continued
+// block production, and post-sunset expiry and FP status events on every node.
+func TestBTCStakingSunsetUpgradeToLatest(t *testing.T) {
+	tm := tmanager.NewTmWithUpgrade(t, 0, "v4.8.0-testnet")
+	chain := tm.Chains[tmanager.CHAIN_ID_BABYLON]
+	chainVal := tm.ChainValidator()
+	n := chain.Nodes[0]
+
+	tm.Start()
+	chainVal.WaitUntilBlkHeight(3)
+	setBTCStakingTimingParams(t, n, chainVal)
+
+	wFp1 := n.CreateWallet("fp1")
+	wFp2 := n.CreateWallet("fp2")
+	del := n.CreateWallet("del")
+	reporter := n.CreateWallet("reporter")
+	wallets := []*tmanager.WalletSender{wFp1, wFp2, del, reporter}
+	initAmt := sdk.NewCoin(appparams.DefaultBondDenom, sdkmath.NewInt(100_000000))
+	keyNames := make([]string, 0, len(wallets))
+	for _, w := range wallets {
+		w.VerifySentTx = true
+		n.SendCoins(w.Address.String(), sdk.NewCoins(initAmt))
+		n.WaitForNextBlock()
+		keyNames = append(keyNames, w.KeyName)
+	}
+	n.UpdateWalletAccSeqNumber(keyNames...)
+
+	fp1 := n.NewFpWithWallet(wFp1)
+	fp1.CommitPubRand()
+	fp2 := n.NewFpWithWallet(wFp2)
+	delSK, _, err := datagen.GenRandomBTCKeyPair(n.Tm.R)
+	require.NoError(t, err)
+	delMsg, delInfo := n.BuildSingleSigDelegationMsg(
+		del, delSK, fp1.PublicKey.MustToBTCPK(), int64(2*10e8),
+		uint16(n.QueryBtcStakingParams().MinStakingTimeBlocks),
+	)
+	n.CreateBTCDelegation(del.KeyName, delMsg)
+	n.WaitForNextBlock()
+	delResp := n.ActivateBtcDelegation(del, delInfo.StakingTx.TxHash().String())
+	delHash := delInfo.StakingTx.TxHash().String()
+	delExpiryHeight := delResp.EndHeight - delResp.UnbondingTime
+	require.Equal(t, "ACTIVE", n.QueryBTCDelegation(delHash).StatusDesc)
+	n.WaitUntilCurrentEpochIsSealedAndFinalized(1)
+	require.Positive(t, n.WaitFinalityIsActivated())
+
+	upgradeHeight := latestHeight(t, n) + 25
+	govMsg, preUpgrade := createGovPropAndPreUpgradeFunc(t, chainVal.Wallet.WalletSender, v5.UpgradeName, int64(upgradeHeight))
+	tm.Upgrade(govMsg, preUpgrade, tmanager.BabylonContainerName, "latest")
+	n.UpdateWalletAccSeqNumber(keyNames...)
+	require.Equal(t, upgradeHeight, uint64(n.QueryAppliedPlan(v5.UpgradeName)))
+
+	n.WaitForEpochEnd()
+	n.WaitForNextBlocks(n.ChainConfig.EpochLength + 1)
+	require.Zero(t, queryFinalityParams(t, n).MaxActiveFinalityProviders)
+	for _, node := range chain.AllNodes() {
+		requireBlocksHaveFinalityProviderStatusEvent(t, node, uint64(upgradeHeight), uint64(upgradeHeight), fp1.PublicKey.MarshalHex(), bstypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_INACTIVE, 1)
+	}
+
+	require.Equal(t, "ACTIVE", n.QueryBTCDelegation(delHash).StatusDesc)
+	expiryEventStartHeight := latestHeight(t, n) + 1
+	advanceBTCTipTo(t, n, reporter, delExpiryHeight)
+	expired := n.QueryBTCDelegation(delHash)
+	require.Equal(t, "EXPIRED", expired.StatusDesc)
+	require.Nil(t, expired.UndelegationResponse.DelegatorUnbondingInfoResponse)
+	slashEventStartHeight := latestHeight(t, n) + 1
+	reporter.SubmitMsgs(&bstypes.MsgSelectiveSlashingEvidence{Signer: reporter.Addr(), RecoveredFpBtcSk: fp2.BtcPrivKey.Serialize()})
+	n.WaitForNextBlocks(3)
+	tip := latestHeight(t, n)
+	require.Greater(t, tip, slashEventStartHeight)
+
+	for _, node := range chain.AllNodes() {
+		require.Eventually(t, func() bool {
+			height, err := node.LatestBlockNumber()
+			return err == nil && height >= tip
+		}, 2*time.Minute, time.Second, "node %s did not catch up after direct latest upgrade", node.Name)
+		container, err := tm.Pool.Client.InspectContainer(node.ContainerResource().Container.ID)
+		require.NoError(t, err)
+		require.True(t, container.State.Running)
+		require.Equal(t, tmanager.BabylonContainerName+":latest", container.Config.Image)
+		require.Equal(t, n.QueryBlock(int64(tip)).AppHash, node.QueryBlock(int64(tip)).AppHash)
+		requireBlocksHaveExpiredDelegationEvent(t, node, expiryEventStartHeight, tip, delHash, 1)
+		requireBlocksHaveFinalityProviderStatusEvent(t, node, slashEventStartHeight, tip, fp2.PublicKey.MarshalHex(), bstypes.FinalityProviderStatus_FINALITY_PROVIDER_STATUS_SLASHED, 1)
+		node.UpgradeQuery(func(qc upgradetypes.QueryClient) {
+			plan, err := qc.CurrentPlan(context.Background(), &upgradetypes.QueryCurrentPlanRequest{})
+			require.NoError(t, err)
+			require.Nil(t, plan.Plan)
+		})
+		require.Zero(t, node.QueryAppliedPlan("v5.0.2"))
+		require.Empty(t, queryActiveFpsAtHeight(t, node, tip))
+		require.Error(t, queryVotingPowerDist(node, tip))
+	}
+}
+
+func replaceNodeBinaryWithLatest(t *testing.T, tm *tmanager.TestManagerUpgrade, node *tmanager.Node) {
+	t.Helper()
+	require.NoError(t, tm.Pool.Client.StopContainer(node.ContainerResource().Container.ID, 30))
+	require.NoError(t, node.RemoveResource())
+	node.Container.Repository = tmanager.BabylonContainerName
+	node.Container.Tag = "latest"
+	node.Start()
 }
 
 // keepVotingUntil votes one block behind the tip until stopHeight or RPC failure.
