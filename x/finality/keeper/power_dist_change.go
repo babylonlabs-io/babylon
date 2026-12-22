@@ -43,11 +43,19 @@ func (k Keeper) UpdatePowerDist(ctx context.Context) {
 		}
 	}()
 
-	// the sunset block processes nothing either: its removal hooks would walk
-	// every active FP, and x/incentive records every delegation under the FP's
-	// address while x/costaking only counted those of active FPs, so a costaker
-	// could go negative
+	// The sunset does no power-distribution state work: its removal hooks would
+	// walk every active FP, and x/incentive records every delegation under the
+	// FP's address while x/costaking only counted those of active FPs, so a
+	// costaker could go negative. It still drains external lifecycle events.
 	if k.GetParams(ctx).MaxActiveFinalityProviders == 0 {
+		if dc.Empty() {
+			k.emitSunsetLifecycleEvents(sdcCtx, lastBTCTipHeight, btcTipHeight)
+			return
+		}
+		// The sunset block still sees the pre-sunset cache: reconcile it once
+		// to emit the terminal FP transitions, then drop the result in memory.
+		newDc, state := k.ProcessAllPowerDistUpdateEvents(ctx, dc, lastBTCTipHeight, btcTipHeight)
+		k.HandleFPStateUpdates(ctx, state, dc, newDc, false)
 		return
 	}
 
@@ -69,6 +77,38 @@ func (k Keeper) UpdatePowerDist(ctx context.Context) {
 	k.HandleFPStateUpdates(ctx, state, dc, newDc, true)
 	// record metrics
 	k.recordMetrics(newDc)
+}
+
+// emitSunsetLifecycleEvents emits queued events without reconstructing balances.
+// After sunset no previous-block cache exists; subtracting expiring or unbonded
+// stake from reconstructed zero balances would halt the block.
+func (k Keeper) emitSunsetLifecycleEvents(ctx sdk.Context, lastBTCTipHeight, btcTipHeight uint32) {
+	for btcHeight := lastBTCTipHeight; btcHeight <= btcTipHeight; btcHeight++ {
+		iter := k.BTCStakingKeeper.PowerDistUpdateEventBtcHeightStoreIterator(ctx, btcHeight)
+		for ; iter.Valid(); iter.Next() {
+			var event btcstktypes.EventPowerDistUpdate
+			k.cdc.MustUnmarshal(iter.Value(), &event)
+			switch ev := event.Ev.(type) {
+			case *types.EventPowerDistUpdate_BtcDelStateUpdate:
+				if ev.BtcDelStateUpdate.NewState == types.BTCDelegationStatus_EXPIRED {
+					btcDel, err := k.BTCStakingKeeper.GetBTCDelegation(ctx, ev.BtcDelStateUpdate.StakingTxHash)
+					if err != nil {
+						k.Logger(ctx).Error("failed to load BTC delegation for expiry event", "error", err, "staking_tx_hash", ev.BtcDelStateUpdate.StakingTxHash)
+						continue
+					}
+					if btcDel.IsUnbondedEarly() {
+						continue
+					}
+					types.EmitExpiredDelegationEvent(ctx, ev.BtcDelStateUpdate.StakingTxHash)
+				}
+			case *types.EventPowerDistUpdate_JailedFp:
+				types.EmitJailedFPEvent(ctx, ev.JailedFp.Pk)
+			case *types.EventPowerDistUpdate_SlashedFp:
+				types.EmitSlashedFPEvent(ctx, ev.SlashedFp.Pk)
+			}
+		}
+		iter.Close()
+	}
 }
 
 // RecordVotingPowerAndCache assigns voting power to each active finality provider
@@ -448,10 +488,10 @@ func (k Keeper) processExpiredEvents(ctx context.Context, sdkCtx sdk.Context, st
 			panic(err) // only programming error
 		}
 
-		types.EmitExpiredDelegationEvent(sdkCtx, delStkTxHash)
 		if btcDel.IsUnbondedEarly() {
 			continue
 		}
+		types.EmitExpiredDelegationEvent(sdkCtx, delStkTxHash)
 		delParams := k.BTCStakingKeeper.GetParamsByVersion(ctx, btcDel.ParamsVersion)
 
 		// We process expired event if:
