@@ -37,9 +37,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## Unreleased
 
+## v5.0.2
+
 ### Improvements
 
 - [#2061](https://github.com/babylonlabs-io/babylon/pull/2061) chore: bump repository version to `v5` (backport #2060)
+
+### Bug Fixes
+
+- [#2062](https://github.com/babylonlabs-io/babylon/pull/2062) fix(finality): restore post-sunset lifecycle events and allow rolling binary updates
 
 ## v5.0.1
 
